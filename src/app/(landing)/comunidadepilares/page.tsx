@@ -13,7 +13,8 @@ const SLUG = 'comunidade-pilares';
 const PLANS = [
   {
     id: 'anual',
-    name: 'Anual',
+    name: 'Pilar',
+    period: 'Anual',
     monthly: '57',
     detail: '12x de R$ 57 · R$ 684 no ano',
     note: 'O menor valor por mês. Um ano inteiro de treino.',
@@ -22,7 +23,8 @@ const PLANS = [
   },
   {
     id: 'trimestral',
-    name: 'Trimestral',
+    name: 'Coluna',
+    period: 'Trimestral',
     monthly: '77',
     detail: '3x de R$ 77 · R$ 231 a cada 3 meses',
     note: 'Tempo para criar o hábito e sentir a diferença.',
@@ -31,7 +33,8 @@ const PLANS = [
   },
   {
     id: 'mensal',
-    name: 'Mensal',
+    name: 'Alicerce',
+    period: 'Mensal',
     monthly: '97',
     detail: 'R$ 97 por mês',
     note: 'Para quem quer começar mês a mês.',
@@ -42,7 +45,7 @@ const PLANS = [
 
 function planHref(plan: (typeof PLANS)[number]) {
   if (plan.checkoutUrl) return plan.checkoutUrl;
-  const msg = `Olá, Dr. Matheus! Quero entrar na Comunidade Pilares como membro fundador, no plano ${plan.name}.`;
+  const msg = `Olá, Dr. Matheus! Quero entrar na Comunidade Pilares como membro fundador, no plano ${plan.name} (${plan.period}).`;
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
 }
 
@@ -343,7 +346,8 @@ export default function ComunidadePilaresPage() {
                     Melhor valor
                   </span>
                 )}
-                <h3 className="text-center font-display text-2xl font-bold">{plan.name}</h3>
+                <p className="text-center text-xs font-semibold uppercase tracking-[0.22em] text-white/45">{plan.period}</p>
+                <h3 className="mt-2 text-center font-display text-3xl font-bold">{plan.name}</h3>
                 <p className="mt-5 flex items-baseline justify-center gap-1 whitespace-nowrap">
                   <span className="text-lg text-white/60">R$</span>
                   <span className="font-display text-6xl font-bold">{plan.monthly}</span>
@@ -361,7 +365,7 @@ export default function ComunidadePilaresPage() {
                 <p className="mt-5 text-center text-sm text-white/55">{plan.note}</p>
                 <BuyButton
                   href={planHref(plan)}
-                  label={`Assinar ${plan.name.toLowerCase()}`}
+                  label={`Quero o plano ${plan.name}`}
                   slug={`${SLUG}-${plan.id}`}
                   position={`plano-${plan.id}`}
                   darkText={plan.featured}
