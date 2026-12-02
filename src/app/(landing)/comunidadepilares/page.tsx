@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import { Check, X, ShieldCheck, Lock } from 'lucide-react';
+import { Check, X, ShieldCheck, Lock, CalendarDays, Radio, ClipboardList, ScrollText, Users, Mountain, DoorOpen } from 'lucide-react';
 import { CRP, WHATSAPP_NUMBER } from '@/lib/constants';
 import { BuyButton } from '@/components/sales/BuyButton';
-import { PillarCrack } from './PillarCrack';
+import { KeyArt } from './KeyArt';
 
 // Comunidade Pilares: grupo semanal de formação e partilha para homens.
 // Preencha checkoutUrl de cada plano com o link da plataforma de pagamento.
@@ -143,11 +143,23 @@ export const metadata: Metadata = {
 
 const GOLD = '#C9A84C';
 
+const STACK_ICONS = [Radio, ClipboardList, ScrollText, Users, Mountain, DoorOpen];
+
+function Eyebrow({ children, dark = false }: { children: React.ReactNode; dark?: boolean }) {
+  return (
+    <p className={`flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] ${dark ? 'text-[#A67C52]' : 'text-[var(--accent)]'}`}>
+      <span className="h-px w-8 bg-current" />
+      {children}
+    </p>
+  );
+}
+
 export default function ComunidadePilaresPage() {
   return (
-    <main style={{ '--accent': GOLD } as React.CSSProperties} className="min-h-screen bg-[#0A0A0A] text-[#F5F0EB]">
-      <header className="absolute inset-x-0 top-0 z-20">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
+    <main style={{ '--accent': GOLD } as React.CSSProperties} className="min-h-screen bg-[#0B0B0C] text-[#F5F0EB]">
+      {/* Barra superior */}
+      <header className="border-b border-white/5">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="relative h-9 w-40">
             <Image
               src="/assets/branding/logo-horizontal-nobg-cropped.png"
@@ -157,148 +169,129 @@ export default function ComunidadePilaresPage() {
               priority
             />
           </div>
-          <a href="#planos" className="hidden text-sm text-white/70 underline-offset-4 hover:text-white hover:underline sm:block">
-            Ver planos
-          </a>
+          <span className="hidden items-center gap-2 text-xs text-white/50 sm:flex">
+            <Lock size={12} /> Compra segura
+          </span>
         </div>
       </header>
 
       {/* 1. Hero */}
-      <section className="relative isolate flex min-h-[100svh] items-end overflow-hidden">
-        <div className="absolute inset-0 -z-10 md:left-auto md:w-[58%]">
-          <Image
-            src="/assets/images/f6.jpeg"
-            alt="Dr. Matheus Morari sentado em poltrona, em estúdio escuro"
-            fill
-            priority
-            sizes="(max-width: 768px) 100vw, 58vw"
-            className="object-cover object-[center_20%]"
-          />
-        </div>
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/70 to-[#0A0A0A]/10 md:bg-[linear-gradient(to_right,#0A0A0A_42%,rgba(10,10,10,0.6)_62%,rgba(10,10,10,0.1)_100%)]" />
-        <div className="mx-auto w-full max-w-6xl px-6 pb-16 pt-32 md:pb-24">
-          <div className="max-w-xl">
-            <p className="font-display text-lg italic text-[var(--accent)]">Comunidade Pilares</p>
-            <h1 className="mt-4 font-display text-[2.6rem] font-black leading-[1.02] sm:text-6xl md:text-7xl">
-              Você sustenta a casa. Quem sustenta você?
-            </h1>
-            <p className="mt-6 text-lg leading-relaxed text-white/75">
-              Um encontro por semana, ao vivo, entre homens que carregam família, empresa e pressão. Formação e partilha
-              conduzidas pelo psicólogo Matheus Morari, para você parar de carregar tudo sozinho.
+      <section className="relative overflow-hidden">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[620px] bg-[radial-gradient(ellipse_at_top,var(--accent)_0%,transparent_65%)] opacity-[0.16]" />
+        <div className="relative mx-auto max-w-5xl px-6 pb-20 pt-14 text-center md:pt-20">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">
+            Comunidade para homens · Encontros semanais ao vivo
+          </p>
+          <h1 className="mx-auto mt-5 max-w-3xl font-display text-[2.3rem] font-bold leading-[1.06] sm:text-5xl md:text-6xl">
+            Você sustenta a casa. Quem sustenta você?
+          </h1>
+          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-white/70 sm:text-lg">
+            Um encontro por semana entre homens que carregam família, empresa e pressão. Formação e partilha conduzidas
+            pelo psicólogo Matheus Morari, para você parar de carregar tudo sozinho.
+          </p>
+
+          <KeyArt />
+
+          <div className="mt-12 flex flex-col items-center gap-3">
+            <BuyButton href="#planos" label="Quero ser membro fundador" slug={SLUG} position="hero" darkText />
+            <p className="flex items-center gap-2 text-xs text-white/45">
+              <CalendarDays size={12} /> Inscrições de fundador abertas · Primeiro encontro em janeiro de 2027
             </p>
-            <div className="mt-9 flex flex-col items-start gap-3">
-              <BuyButton href="#planos" label="Quero ser membro fundador" slug={SLUG} position="hero" darkText />
-              <p className="text-sm text-white/55">Inscrições de fundador abertas. Primeiro encontro em janeiro de 2027.</p>
-            </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Pressão: o pilar trincando */}
-      <section className="border-t border-white/5 bg-[#111113]">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-6 py-20 md:grid-cols-12 md:py-28">
-          <div className="md:col-span-7">
-            <h2 className="font-display text-4xl font-bold leading-[1.05] sm:text-5xl">Todo pilar vive sob pressão.</h2>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/70">
-              O pilar segura a estrutura inteira. Se ele cai, o templo cai junto. Com o homem é igual: não existe homem
-              sem cobrança, sem peso e sem gente dependendo dele. O problema não é a pressão. É aguentar sem treino, até
-              trincar por dentro enquanto por fora tudo parece pintadinho.
-            </p>
-            <ul className="mt-10 space-y-5">
-              {SIGNS.map((s) => (
-                <li key={s} className="flex gap-4 text-lg leading-relaxed text-white/85">
-                  <span className="mt-3 h-px w-6 shrink-0 bg-[var(--accent)]" />
-                  {s}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="md:col-span-5">
-            <PillarCrack />
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Custo de continuar sozinho */}
+      {/* 2. Dor */}
       <section className="bg-[#F3EEE6] text-[#1A1A1A]">
-        <div className="mx-auto max-w-3xl px-6 py-20 md:py-24">
-          <h2 className="font-display text-3xl font-bold leading-tight sm:text-4xl">
-            Resolver tudo no peito não é força. É risco.
+        <div className="mx-auto max-w-3xl px-6 py-24">
+          <Eyebrow dark>Todo pilar vive sob pressão</Eyebrow>
+          <h2 className="mt-4 font-display text-3xl font-bold leading-tight sm:text-[2.6rem]">
+            Por fora, tudo em ordem. Por dentro, a trinca já começou.
           </h2>
-          <div className="mt-8 space-y-5 text-lg leading-relaxed text-black/75">
-            <p>
-              O lobo solitário que aguenta calado e só aumenta a carga de trabalho não está protegendo ninguém. Está
-              colocando a si mesmo, a esposa e os filhos em risco.
-            </p>
-            <p>
-              Seu filho não aprende com o que você fala. Ele grava como você reage sob pressão. Quando o pilar trinca, a
-              conta não chega só para você.
-            </p>
-            <p className="font-display text-2xl leading-snug text-black">
-              Não é que você não saiba ser homem. É que ninguém te deu treino, comando e irmãos ao lado.
-            </p>
-          </div>
+          <p className="mt-6 text-lg leading-relaxed text-black/70">
+            O pilar segura a estrutura inteira. Se ele cai, o templo cai junto. Não existe homem sem cobrança, sem peso e
+            sem gente dependendo dele. O problema não é a pressão. É aguentar sem treino.
+          </p>
+          <ul className="mt-10 space-y-5">
+            {SIGNS.map((s) => (
+              <li key={s} className="flex gap-4 text-lg leading-relaxed">
+                <span className="mt-2.5 h-2 w-2 shrink-0 rounded-full bg-[#A67C52]" />
+                {s}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-12 border-l-4 border-[#A67C52] pl-5 font-display text-xl leading-snug sm:text-2xl">
+            Resolver tudo no peito não é força. Seu filho não aprende com o que você fala. Ele grava como você reage sob
+            pressão.
+          </p>
         </div>
       </section>
 
-      {/* 4. A virada: treino */}
-      <section>
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-6 py-20 md:grid-cols-2 md:py-28">
-          <div className="relative mx-auto aspect-[4/5] w-full max-w-md overflow-hidden rounded-sm">
+      {/* 3. A virada */}
+      <section className="relative overflow-hidden">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-6 py-24 md:grid-cols-12">
+          <div className="relative mx-auto aspect-[4/5] w-full max-w-[420px] overflow-hidden rounded-2xl border border-white/10 shadow-[0_40px_100px_-40px_rgba(201,168,76,0.45)] md:col-span-5">
             <Image
               src="/assets/images/f2.jpeg"
               alt="Dr. Matheus Morari de perfil, pensativo, em poltrona de couro"
               fill
-              sizes="(max-width: 768px) 100vw, 448px"
+              sizes="(max-width: 768px) 100vw, 420px"
               className="object-cover"
             />
           </div>
-          <div>
-            <h2 className="font-display text-4xl font-bold leading-[1.05] sm:text-5xl">Ninguém chega ao pódio sozinho.</h2>
+          <div className="md:col-span-7">
+            <Eyebrow>A virada</Eyebrow>
+            <h2 className="mt-4 font-display text-4xl font-bold leading-[1.08] sm:text-5xl">Ninguém chega ao pódio sozinho.</h2>
             <div className="mt-6 space-y-5 text-lg leading-relaxed text-white/70">
               <p>
                 Nenhum atleta de elite vive só de competição. Ele treina, se forma e se cuida, senão a medalha não vem.
-                Nenhum soldado de elite vai para a guerra sem treino. O soldado sem formação, sem comando e sem tropa é o
-                alvo mais fácil.
+                Nenhum soldado vai para a guerra sem treino: sem formação, sem comando e sem tropa, ele é o alvo mais fácil.
               </p>
-              <p>
-                A Comunidade Pilares é o seu treino. Não para a medalha ser sua, mas para ela chegar na sua casa.
-              </p>
-              <p className="font-display text-2xl text-[#F5F0EB]">Ferro se afia com ferro. Homem se fortalece com homem.</p>
+              <p>A Comunidade Pilares é o seu treino. Não para a medalha ser sua, mas para ela chegar na sua casa.</p>
             </div>
+            <p className="mt-8 font-display text-2xl italic text-[var(--accent)]">“Ferro se afia com ferro.”</p>
           </div>
         </div>
       </section>
 
-      {/* 5. O que você recebe */}
-      <section className="border-y border-white/5 bg-[#111113]">
-        <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
-          <h2 className="max-w-2xl font-display text-4xl font-bold leading-[1.05] sm:text-5xl">
-            Tudo o que você recebe como membro
-          </h2>
-          <div className="mt-12 grid grid-cols-1 gap-x-14 md:grid-cols-2">
-            {STACK.map((item) => (
-              <div key={item.title} className="flex gap-4 border-t border-white/10 py-7">
-                <Check size={22} className="mt-1 shrink-0 text-[var(--accent)]" />
-                <div>
-                  <h3 className="font-display text-2xl font-bold">{item.title}</h3>
-                  <p className="mt-2 leading-relaxed text-white/65">{item.text}</p>
+      {/* 4. O que você recebe */}
+      <section className="bg-[#F3EEE6] text-[#1A1A1A]">
+        <div className="mx-auto max-w-5xl px-6 py-24">
+          <Eyebrow dark>Por dentro da comunidade</Eyebrow>
+          <h2 className="mt-4 font-display text-3xl font-bold leading-tight sm:text-[2.6rem]">Tudo o que você recebe como membro</h2>
+          <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
+            {STACK.map((item, i) => {
+              const Icon = STACK_ICONS[i];
+              return (
+                <div key={item.title} className="flex gap-5 rounded-2xl border border-black/10 bg-white/60 p-6">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1A1A1A] text-[var(--accent)]">
+                    <Icon size={22} strokeWidth={1.6} />
+                  </span>
+                  <div>
+                    <h3 className="font-display text-xl font-bold">{item.title}</h3>
+                    <p className="mt-1.5 leading-relaxed text-black/65">{item.text}</p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* 6. Como funciona */}
+      {/* 5. Como funciona */}
       <section>
-        <div className="mx-auto max-w-6xl px-6 py-20 md:py-24">
-          <h2 className="font-display text-3xl font-bold sm:text-4xl">Como funciona, do sim ao primeiro encontro</h2>
-          <ol className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mx-auto max-w-6xl px-6 py-24">
+          <div className="text-center">
+            <h2 className="font-display text-3xl font-bold sm:text-4xl">Do sim ao primeiro encontro</h2>
+            <p className="mx-auto mt-3 max-w-xl text-white/60">Quatro passos. Você só precisa dar o primeiro.</p>
+          </div>
+          <ol className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((step, i) => (
-              <li key={step.title} className="border-l border-[var(--accent)]/50 pl-5">
-                <span className="font-display text-4xl text-[var(--accent)]">{i + 1}</span>
-                <h3 className="mt-3 text-lg font-semibold">{step.title}</h3>
+              <li key={step.title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--accent)]/50 font-display text-lg text-[var(--accent)]">
+                  {i + 1}
+                </span>
+                <h3 className="mt-5 text-lg font-semibold">{step.title}</h3>
                 <p className="mt-2 leading-relaxed text-white/60">{step.text}</p>
               </li>
             ))}
@@ -306,93 +299,88 @@ export default function ComunidadePilaresPage() {
         </div>
       </section>
 
-      {/* 7. Quem conduz */}
-      <section className="border-y border-white/5 bg-[#1A2332]">
+      {/* 6. Quem conduz */}
+      <section className="border-y border-white/5 bg-[#111113]">
         <div className="mx-auto grid max-w-5xl grid-cols-1 items-center gap-10 px-6 py-20 md:grid-cols-12">
-          <div className="relative mx-auto aspect-[4/5] w-full max-w-[320px] overflow-hidden rounded-sm md:col-span-5">
-            <Image
-              src="/assets/images/Foto 3.jpeg"
-              alt="Dr. Matheus Morari em retrato profissional"
-              fill
-              sizes="320px"
-              className="object-cover object-top"
-            />
+          <div className="relative mx-auto aspect-[4/5] w-full max-w-[300px] overflow-hidden rounded-2xl md:col-span-5">
+            <Image src="/assets/images/Foto 3.jpeg" alt="Dr. Matheus Morari" fill sizes="300px" className="object-cover object-top" />
           </div>
           <div className="md:col-span-7">
-            <p className="font-display text-lg italic text-[var(--accent)]">Quem conduz</p>
-            <h2 className="mt-2 font-display text-4xl font-bold">Dr. Matheus Morari</h2>
-            <p className="mt-1 text-sm text-white/55">Psicólogo clínico · {CRP}</p>
-            <p className="mt-5 leading-relaxed text-white/80">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">Quem conduz</p>
+            <h2 className="mt-3 font-display text-3xl font-bold">Dr. Matheus Morari</h2>
+            <p className="mt-1 text-sm text-white/50">Psicólogo clínico · {CRP}</p>
+            <p className="mt-5 leading-relaxed text-white/75">
               Psicólogo com formação em psicologia sistêmica e hipnoterapia. Atende homens que lideram e carregam pressão
-              em silêncio. O trabalho é técnico, direto e sem autoajuda: menos discurso de palco, mais estrutura.
+              em silêncio. O trabalho é técnico, direto e sem autoajuda.
             </p>
           </div>
         </div>
       </section>
 
-      {/* 8. Planos */}
-      <section id="planos" className="scroll-mt-6">
-        <div className="mx-auto max-w-6xl px-6 py-20 md:py-28">
-          <div className="max-w-2xl">
-            <h2 className="font-display text-4xl font-bold leading-[1.05] sm:text-5xl">Escolha o seu plano de fundador</h2>
-            <p className="mt-5 text-lg leading-relaxed text-white/65">
-              Todos os planos dão acesso a tudo: encontros semanais, mapeamento, manual e grupo de membros. Muda só o
-              tempo de compromisso.
+      {/* 7. Planos */}
+      <section id="planos" className="relative scroll-mt-6 overflow-hidden">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[500px] bg-[radial-gradient(ellipse_at_top,var(--accent)_0%,transparent_65%)] opacity-[0.10]" />
+        <div className="relative mx-auto max-w-6xl px-6 py-24">
+          <div className="text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">Membro fundador</p>
+            <h2 className="mt-4 font-display text-3xl font-bold sm:text-5xl">Escolha o seu plano</h2>
+            <p className="mx-auto mt-4 max-w-xl text-white/60">
+              Todos os planos dão acesso a tudo. Muda só o tempo de compromisso.
             </p>
           </div>
-          <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="mx-auto mt-14 grid max-w-5xl grid-cols-1 items-center gap-6 lg:grid-cols-3">
             {PLANS.map((plan) => (
               <div
                 key={plan.id}
-                className={`flex flex-col rounded-sm border p-8 ${
+                className={`relative flex flex-col rounded-2xl border p-8 ${
                   plan.featured
-                    ? 'border-[var(--accent)] bg-[#16140F] lg:-my-4 lg:py-12'
-                    : 'border-white/10 bg-[#111113]'
-                }`}
+                    ? 'border-[var(--accent)]/70 bg-gradient-to-b from-[#1d1912] to-[#121212] shadow-[0_30px_90px_-30px_rgba(201,168,76,0.6)] lg:order-2 lg:py-11'
+                    : 'border-white/10 bg-[#121214]'
+                } ${plan.id === 'mensal' ? 'lg:order-3' : ''} ${plan.id === 'trimestral' ? 'lg:order-1' : ''}`}
               >
-                <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="font-display text-2xl font-bold">{plan.name}</h3>
-                  {plan.featured && <span className="text-sm text-[var(--accent)]">Melhor valor</span>}
-                </div>
-                <p className="mt-6 flex items-baseline gap-1 whitespace-nowrap">
+                {plan.featured && (
+                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--accent)] px-4 py-1 text-xs font-semibold text-[#111]">
+                    Melhor valor
+                  </span>
+                )}
+                <h3 className="text-center font-display text-2xl font-bold">{plan.name}</h3>
+                <p className="mt-5 flex items-baseline justify-center gap-1 whitespace-nowrap">
                   <span className="text-lg text-white/60">R$</span>
-                  <span className="font-display text-6xl font-black">{plan.monthly}</span>
+                  <span className="font-display text-6xl font-bold">{plan.monthly}</span>
                   <span className="text-white/60">/mês</span>
                 </p>
-                <p className="mt-2 whitespace-nowrap text-sm text-white/50">{plan.detail}</p>
-                <p className="mt-6 flex-1 leading-relaxed text-white/70">{plan.note}</p>
+                <p className="mt-2 whitespace-nowrap text-center text-sm text-white/45">{plan.detail}</p>
+                <ul className="mt-7 flex-1 space-y-2.5 border-t border-white/10 pt-6 text-sm text-white/75">
+                  {['Encontros semanais ao vivo', 'Mapeamento de entrada', 'Manual do Pilar', 'Grupo fechado de membros'].map((f) => (
+                    <li key={f} className="flex gap-2.5">
+                      <Check size={16} className="mt-0.5 shrink-0 text-[var(--accent)]" />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-5 text-center text-sm text-white/55">{plan.note}</p>
                 <BuyButton
                   href={planHref(plan)}
                   label={`Assinar ${plan.name.toLowerCase()}`}
                   slug={`${SLUG}-${plan.id}`}
                   position={`plano-${plan.id}`}
                   darkText={plan.featured}
-                  className={`mt-8 w-full ${plan.featured ? '' : 'bg-transparent! border border-white/25 shadow-none!'}`}
+                  className={`mt-6 w-full ${plan.featured ? '' : 'bg-transparent! border border-white/25 shadow-none!'}`}
                 />
               </div>
             ))}
           </div>
-          <div className="mt-12 flex flex-col gap-5 rounded-sm border border-white/10 p-7 sm:flex-row sm:items-center">
-            <ShieldCheck size={40} className="shrink-0 text-[var(--accent)]" />
-            <div>
-              <h3 className="font-display text-2xl font-bold">Garantia de 7 dias</h3>
-              <p className="mt-1 leading-relaxed text-white/65">
-                Assinou e mudou de ideia? Peça o reembolso em até 7 dias pela própria plataforma de pagamento, sem precisar
-                explicar.
-              </p>
-            </div>
-            <p className="flex items-center gap-2 text-sm text-white/45 sm:ml-auto">
-              <Lock size={14} /> Pagamento seguro
-            </p>
-          </div>
+          <p className="mt-8 flex items-center justify-center gap-2 text-xs text-white/40">
+            <Lock size={12} /> Pagamento seguro
+          </p>
         </div>
       </section>
 
-      {/* 9. Para quem é */}
-      <section className="border-t border-white/5 bg-[#111113]">
+      {/* 8. Para quem é */}
+      <section className="border-t border-white/5">
         <div className="mx-auto grid max-w-5xl grid-cols-1 gap-12 px-6 py-20 md:grid-cols-2">
           <div>
-            <h2 className="font-display text-3xl font-bold">É para você se…</h2>
+            <h2 className="font-display text-2xl font-bold">É para você se…</h2>
             <ul className="mt-6 space-y-4">
               {FOR_WHOM.map((item) => (
                 <li key={item} className="flex gap-3 leading-relaxed text-white/80">
@@ -403,7 +391,7 @@ export default function ComunidadePilaresPage() {
             </ul>
           </div>
           <div>
-            <h2 className="font-display text-3xl font-bold">Não é para…</h2>
+            <h2 className="font-display text-2xl font-bold">Não é para…</h2>
             <ul className="mt-6 space-y-4">
               {NOT_FOR.map((item) => (
                 <li key={item} className="flex gap-3 leading-relaxed text-white/60">
@@ -416,16 +404,27 @@ export default function ComunidadePilaresPage() {
         </div>
       </section>
 
-      {/* 10. Dúvidas */}
+      {/* 9. Garantia + dúvidas */}
       <section className="bg-[#F3EEE6] text-[#1A1A1A]">
         <div className="mx-auto max-w-3xl px-6 py-20">
-          <h2 className="font-display text-3xl font-bold sm:text-4xl">Dúvidas frequentes</h2>
-          <div className="mt-8 divide-y divide-black/10 border-y border-black/10">
+          <div className="flex flex-col items-start gap-5 rounded-2xl border border-black/10 bg-white/60 p-7 sm:flex-row">
+            <ShieldCheck size={40} className="shrink-0 text-[#A67C52]" />
+            <div>
+              <h2 className="font-display text-2xl font-bold">Garantia de 7 dias</h2>
+              <p className="mt-2 leading-relaxed text-black/70">
+                Assinou e mudou de ideia? Peça o reembolso em até 7 dias pela própria plataforma de pagamento. Sem
+                burocracia e sem precisar explicar.
+              </p>
+            </div>
+          </div>
+
+          <h2 className="mt-16 font-display text-3xl font-bold">Dúvidas frequentes</h2>
+          <div className="mt-6 divide-y divide-black/10 border-y border-black/10">
             {FAQ.map((item) => (
               <details key={item.q} className="group py-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
                   {item.q}
-                  <span className="text-2xl text-[#A67C52] transition group-open:rotate-45">+</span>
+                  <span className="text-xl text-[#A67C52] transition group-open:rotate-45">+</span>
                 </summary>
                 <p className="mt-3 leading-relaxed text-black/70">{item.a}</p>
               </details>
@@ -436,30 +435,28 @@ export default function ComunidadePilaresPage() {
             target="_blank"
             rel="noopener noreferrer"
             data-gtm="lp-whatsapp"
-            className="mt-8 inline-block font-semibold text-[#1A1A1A] underline decoration-[#A67C52] underline-offset-4"
+            className="mt-8 inline-block font-semibold underline decoration-[#A67C52] underline-offset-4"
           >
             Tirar dúvida no WhatsApp
           </a>
         </div>
       </section>
 
-      {/* 11. Chamada final */}
+      {/* 10. Chamada final */}
       <section className="relative overflow-hidden">
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[420px] bg-[radial-gradient(ellipse_at_bottom,var(--accent)_0%,transparent_65%)] opacity-[0.14]" />
-        <div className="relative mx-auto max-w-3xl px-6 py-24 text-center md:py-32">
-          <h2 className="font-display text-4xl font-bold leading-[1.05] sm:text-5xl">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[420px] bg-[radial-gradient(ellipse_at_bottom,var(--accent)_0%,transparent_65%)] opacity-[0.16]" />
+        <div className="relative mx-auto max-w-3xl px-6 py-24 text-center">
+          <h2 className="font-display text-3xl font-bold leading-tight sm:text-5xl">
             Sua família precisa de um pilar inteiro, não de um pilar aguentando.
           </h2>
-          <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-white/65">
-            Entre agora como membro fundador e esteja no primeiro encontro em janeiro.
-          </p>
+          <p className="mx-auto mt-6 max-w-xl text-white/65">Entre como membro fundador e esteja no primeiro encontro em janeiro.</p>
           <div className="mt-10 flex justify-center">
             <BuyButton href="#planos" label="Quero ser membro fundador" slug={SLUG} position="final" darkText />
           </div>
         </div>
       </section>
 
-      <footer className="border-t border-white/5 py-8 text-center text-xs leading-relaxed text-white/40">
+      <footer className="border-t border-white/5 py-8 text-center text-xs text-white/40">
         Comunidade Pilares · Dr. Matheus Morari · Psicólogo · {CRP}
         <br />
         Em crise ou risco imediato: CVV 188 (24h) · SAMU 192.
