@@ -365,11 +365,11 @@ export default function ComunidadePilaresPage() {
                 <p className="mt-5 text-center text-sm text-white/55">{plan.note}</p>
                 <BuyButton
                   href={planHref(plan)}
-                  label={`Quero o plano ${plan.name}`}
+                  label={`Quero o ${plan.name}`}
                   slug={`${SLUG}-${plan.id}`}
                   position={`plano-${plan.id}`}
                   darkText={plan.featured}
-                  className={`mt-6 w-full ${plan.featured ? '' : 'bg-transparent! border border-white/25 shadow-none!'}`}
+                  className={`mt-6 w-full whitespace-nowrap ${plan.featured ? '' : 'bg-transparent! border border-white/25 shadow-none!'}`}
                 />
               </div>
             ))}
