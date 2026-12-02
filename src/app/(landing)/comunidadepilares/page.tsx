@@ -165,15 +165,17 @@ export default function ComunidadePilaresPage() {
 
       {/* 1. Hero */}
       <section className="relative isolate flex min-h-[100svh] items-end overflow-hidden">
-        <Image
-          src="/assets/images/f6.jpeg"
-          alt="Dr. Matheus Morari sentado em poltrona, em estúdio escuro"
-          fill
-          priority
-          sizes="100vw"
-          className="-z-10 object-cover object-[center_30%] md:object-[70%_30%]"
-        />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/70 to-[#0A0A0A]/10 md:bg-gradient-to-r md:from-[#0A0A0A] md:via-[#0A0A0A]/75 md:to-transparent" />
+        <div className="absolute inset-0 -z-10 md:left-auto md:w-[58%]">
+          <Image
+            src="/assets/images/f6.jpeg"
+            alt="Dr. Matheus Morari sentado em poltrona, em estúdio escuro"
+            fill
+            priority
+            sizes="(max-width: 768px) 100vw, 58vw"
+            className="object-cover object-[center_20%]"
+          />
+        </div>
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/70 to-[#0A0A0A]/10 md:bg-[linear-gradient(to_right,#0A0A0A_42%,rgba(10,10,10,0.6)_62%,rgba(10,10,10,0.1)_100%)]" />
         <div className="mx-auto w-full max-w-6xl px-6 pb-16 pt-32 md:pb-24">
           <div className="max-w-xl">
             <p className="font-display text-lg italic text-[var(--accent)]">Comunidade Pilares</p>
