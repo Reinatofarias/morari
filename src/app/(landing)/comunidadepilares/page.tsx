@@ -259,8 +259,8 @@ export default function ComunidadePilaresPage() {
         <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-6 py-24 md:grid-cols-12">
           <Reveal y={40} className="relative mx-auto aspect-[4/5] w-full max-w-[420px] overflow-hidden rounded-2xl border border-white/10 shadow-[0_40px_100px_-40px_rgba(201,168,76,0.45)] md:col-span-5">
             <Image
-              src="/assets/images/f2.jpeg"
-              alt="Dr. Matheus Morari de perfil, pensativo, em poltrona de couro"
+              src="/assets/images/pilares/biblioteca.jpg"
+              alt="Dr. Matheus Morari lendo um livro em sua biblioteca"
               fill
               sizes="(max-width: 768px) 100vw, 420px"
               className="object-cover transition duration-[1.6s] ease-out hover:scale-[1.04]"
@@ -332,7 +332,7 @@ export default function ComunidadePilaresPage() {
       <section className="border-y border-white/5 bg-[#111113]">
         <Reveal className="mx-auto grid max-w-5xl grid-cols-1 items-center gap-10 px-6 py-20 md:grid-cols-12">
           <div className="relative mx-auto aspect-[4/5] w-full max-w-[300px] overflow-hidden rounded-2xl md:col-span-5">
-            <Image src="/assets/images/Foto 3.jpeg" alt="Dr. Matheus Morari" fill sizes="300px" className="object-cover object-top" />
+            <Image src="/assets/images/pilares/mesa.jpg" alt="Dr. Matheus Morari sentado à mesa, de terno marrom" fill sizes="300px" className="object-cover object-top" />
           </div>
           <div className="md:col-span-7">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">Quem conduz</p>

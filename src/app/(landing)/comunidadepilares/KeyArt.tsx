@@ -38,12 +38,12 @@ export function KeyArt() {
         {/* lado direito: retrato com coluna grega ao fundo */}
         <div className="relative h-[380px] overflow-hidden md:h-auto md:min-h-[480px]">
           <Image
-            src="/assets/images/f6.jpeg"
-            alt="Dr. Matheus Morari sentado em poltrona, em estúdio escuro"
+            src="/assets/images/pilares/reflexo.jpg"
+            alt="Dr. Matheus Morari de terno escuro, entre espelhos que refletem sua imagem"
             fill
             priority
             sizes="(max-width: 768px) 100vw, 480px"
-            className="object-cover object-[center_25%]"
+            className="object-cover object-[60%_30%]"
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-transparent to-transparent md:bg-gradient-to-r md:from-[#121212] md:via-[#121212]/30 md:to-transparent" />
           <GreekColumn className="pointer-events-none absolute bottom-0 right-[4%] h-[92%] opacity-50" strokeOpacity={0.9} />
