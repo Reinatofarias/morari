@@ -8,8 +8,8 @@ import { KeyArt } from './KeyArt';
 import { MotionRoot, ScrollProgress, Reveal, Stagger, StaggerItem, HeroArt } from './Motion';
 
 // Comunidade Pilares: grupo semanal de formação e partilha para homens.
-// Preencha checkoutUrl de cada plano com o link da plataforma de pagamento.
-// Enquanto estiver vazio, o botão abre o WhatsApp com o plano escolhido.
+// Links de checkout da Hotmart (produto 9140381), com o checkout personalizado (checkoutMode=10).
+// Se algum ficar vazio, o botão abre o WhatsApp com o plano escolhido.
 const SLUG = 'comunidade-pilares';
 
 const PLANS = [
@@ -18,20 +18,20 @@ const PLANS = [
     name: 'Pilar',
     period: 'Anual',
     monthly: '57',
-    detail: '12x de R$ 57 · R$ 684 no ano',
+    detail: 'R$ 684 no ano · em até 12x no cartão',
     note: 'O menor valor por mês. Um ano inteiro de treino.',
     featured: true,
-    checkoutUrl: '',
+    checkoutUrl: 'https://pay.hotmart.com/S108779449W?off=3nqbc2n7&checkoutMode=10',
   },
   {
     id: 'trimestral',
     name: 'Coluna',
     period: 'Trimestral',
     monthly: '77',
-    detail: '3x de R$ 77 · R$ 231 a cada 3 meses',
+    detail: 'R$ 231 a cada 3 meses · em até 3x',
     note: 'Tempo para criar o hábito e sentir a diferença.',
     featured: false,
-    checkoutUrl: '',
+    checkoutUrl: 'https://pay.hotmart.com/S108779449W?off=tfzff9j1&checkoutMode=10',
   },
   {
     id: 'mensal',
@@ -41,7 +41,7 @@ const PLANS = [
     detail: 'R$ 97 por mês',
     note: 'Para quem quer começar mês a mês.',
     featured: false,
-    checkoutUrl: '',
+    checkoutUrl: 'https://pay.hotmart.com/S108779449W?off=m3qitipt&checkoutMode=10',
   },
 ];
 
