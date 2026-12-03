@@ -85,12 +85,14 @@ interface TestimonialsSectionProps {
   limit?: number;
   title?: string;
   subtitle?: string;
+  highlightWord?: string;
 }
 
 export function TestimonialsSection({
   limit = 3,
   title = 'Histórias de Transformação e Governo Interno',
   subtitle = 'Relatos reais de homens que decidiram organizar a própria mente, assumir responsabilidade e recuperar a presença na liderança e em casa.',
+  highlightWord = 'Governo Interno',
 }: TestimonialsSectionProps) {
   const [selectedVideo, setSelectedVideo] = useState<TestimonialVideo | null>(null);
   const [visibleCount, setVisibleCount] = useState(limit);
@@ -106,7 +108,7 @@ export function TestimonialsSection({
         <SectionHeader
           label="Depoimentos"
           title={title}
-          highlightWord="Governo Interno"
+          highlightWord={highlightWord}
           description={subtitle}
           alignment="center"
         />

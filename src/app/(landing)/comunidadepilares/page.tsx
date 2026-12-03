@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { Check, X, ShieldCheck, Lock, CalendarDays, Hourglass, Radio, ClipboardList, ScrollText, Users, Mountain, DoorOpen } from 'lucide-react';
 import { CRP, WHATSAPP_NUMBER } from '@/lib/constants';
 import { BuyButton } from '@/components/sales/BuyButton';
+import { TestimonialsSection } from '@/components/sections/TestimonialsSection';
 import { KeyArt } from './KeyArt';
 import { MotionRoot, ScrollProgress, Reveal, Stagger, StaggerItem, HeroArt } from './Motion';
 
@@ -334,6 +335,14 @@ export default function ComunidadePilaresPage() {
           </div>
         </Reveal>
       </section>
+
+      {/* 6b. Depoimentos (atendimento individual) */}
+      <TestimonialsSection
+        limit={3}
+        title="Quem já passou pelo trabalho do Dr. Matheus"
+        highlightWord="Dr. Matheus"
+        subtitle="Relatos de homens atendidos individualmente pelo Dr. Matheus. A Comunidade Pilares começa em janeiro de 2027: estes depoimentos mostram quem vai conduzir os encontros."
+      />
 
       {/* 7. Planos */}
       <section id="planos" className="relative scroll-mt-6 overflow-hidden">
