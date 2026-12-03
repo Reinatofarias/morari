@@ -31,10 +31,10 @@ export function KeyArt() {
         {/* lado esquerdo: marca */}
         <div className="relative z-10 flex flex-col justify-center px-7 pb-4 pt-10 text-left md:px-12 md:py-14">
           <p className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.42em] text-[#C9A84C]">
-            <span className="h-px w-8 bg-[#C9A84C]" /> Comunidade
+            <span className="h-px w-8 bg-[#C9A84C]" /> Toda semana, ao vivo
           </p>
-          <p className="mt-3 bg-[linear-gradient(110deg,#8E6F2E_0%,#C9A84C_30%,#F7E6B0_45%,#C9A84C_60%,#8E6F2E_100%)] bg-[length:250%_100%] bg-clip-text animate-[pilares-shine_7s_ease-in-out_infinite] motion-reduce:animate-none font-display text-[3.6rem] font-black leading-[0.9] tracking-tight text-transparent sm:text-7xl md:text-[5.5rem]">
-            PILARES
+          <p className="mt-4 font-display text-4xl font-bold leading-[1.05] text-[#F5F0EB] sm:text-5xl">
+            Ferro se afia com ferro.
           </p>
           <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-white/70">
             Formação e partilha para homens que sustentam uma casa, uma família e uma empresa.

@@ -190,29 +190,36 @@ export default function ComunidadePilaresPage() {
       <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[620px] bg-[radial-gradient(ellipse_at_top,var(--accent)_0%,transparent_65%)] opacity-[0.16]" />
         <div className="relative mx-auto max-w-5xl px-6 pb-20 pt-14 text-center md:pt-20">
-          <Reveal as="p" y={14} className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">
-            Comunidade para homens · Encontros semanais ao vivo
+          <Reveal y={18}>
+            <p className="text-xs font-semibold uppercase tracking-[0.42em] text-[var(--accent)]">Comunidade</p>
+            <p className="mt-2 bg-[linear-gradient(110deg,#8E6F2E_0%,#C9A84C_30%,#F7E6B0_45%,#C9A84C_60%,#8E6F2E_100%)] bg-[length:250%_100%] bg-clip-text font-display text-[4.2rem] font-black leading-[0.95] tracking-tight text-transparent animate-[pilares-shine_7s_ease-in-out_infinite] motion-reduce:animate-none sm:text-8xl md:text-[8.5rem]">
+              PILARES
+            </p>
+            <div className="mx-auto mt-5 flex max-w-xs items-center gap-4 text-[#C9A84C]/70">
+              <span className="h-px flex-1 bg-current" />
+              <span className="text-[11px] font-semibold uppercase tracking-[0.3em]">Para homens</span>
+              <span className="h-px flex-1 bg-current" />
+            </div>
           </Reveal>
-          <Reveal delay={0.08} y={20}>
-          <h1 className="mx-auto mt-5 max-w-3xl font-display text-[2.3rem] font-bold leading-[1.06] sm:text-5xl md:text-6xl">
-            Você sustenta a casa. Quem sustenta você?
-          </h1>
+          <Reveal delay={0.1} y={20}>
+            <h1 className="mx-auto mt-8 max-w-3xl font-display text-[2rem] font-bold leading-[1.08] sm:text-4xl md:text-5xl">
+              Você sustenta a casa. Quem sustenta você?
+            </h1>
           </Reveal>
-          <Reveal as="p" delay={0.16} y={16} className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-white/70 sm:text-lg">
+          <Reveal as="p" delay={0.18} y={16} className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-white/70 sm:text-lg">
             Um encontro por semana entre homens que carregam família, empresa e pressão. Formação e partilha conduzidas
             pelo psicólogo Matheus Morari, para você parar de carregar tudo sozinho.
+          </Reveal>
+          <Reveal delay={0.26} y={12} className="mt-8 flex flex-col items-center gap-3">
+            <BuyButton href="#planos" label="Quero ser membro fundador" slug={SLUG} position="hero" darkText />
+            <p className="flex items-center gap-2 text-xs text-white/45">
+              <CalendarDays size={12} /> Condição de membro fundador · Primeiro encontro em janeiro de 2027
+            </p>
           </Reveal>
 
           <HeroArt>
             <KeyArt />
           </HeroArt>
-
-          <div className="mt-12 flex flex-col items-center gap-3">
-            <BuyButton href="#planos" label="Quero ser membro fundador" slug={SLUG} position="hero" darkText />
-            <p className="flex items-center gap-2 text-xs text-white/45">
-              <CalendarDays size={12} /> Condição de membro fundador · Primeiro encontro em janeiro de 2027
-            </p>
-          </div>
         </div>
       </section>
 
