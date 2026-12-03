@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import { Check, X, ShieldCheck, Lock, CalendarDays, Radio, ClipboardList, ScrollText, Users, Mountain, DoorOpen } from 'lucide-react';
+import { Check, X, ShieldCheck, Lock, CalendarDays, Hourglass, Radio, ClipboardList, ScrollText, Users, Mountain, DoorOpen } from 'lucide-react';
 import { CRP, WHATSAPP_NUMBER } from '@/lib/constants';
 import { BuyButton } from '@/components/sales/BuyButton';
 import { KeyArt } from './KeyArt';
@@ -123,6 +123,10 @@ const FAQ = [
     a: 'Sim. O sigilo do que é partilhado é regra do grupo e está no Manual do Pilar.',
   },
   {
+    q: 'O preço de fundador vai voltar depois?',
+    a: 'Não. Os valores desta página são uma condição exclusiva para quem entra como membro fundador, antes do primeiro encontro. Depois disso, a entrada na comunidade será por outro valor.',
+  },
+  {
     q: 'Como funciona a renovação?',
     a: 'A assinatura renova ao fim do período escolhido. Se quiser sair, é só cancelar antes da renovação.',
   },
@@ -205,7 +209,7 @@ export default function ComunidadePilaresPage() {
           <div className="mt-12 flex flex-col items-center gap-3">
             <BuyButton href="#planos" label="Quero ser membro fundador" slug={SLUG} position="hero" darkText />
             <p className="flex items-center gap-2 text-xs text-white/45">
-              <CalendarDays size={12} /> Inscrições de fundador abertas · Primeiro encontro em janeiro de 2027
+              <CalendarDays size={12} /> Condição de membro fundador · Primeiro encontro em janeiro de 2027
             </p>
           </div>
         </div>
@@ -341,6 +345,14 @@ export default function ComunidadePilaresPage() {
             <p className="mx-auto mt-4 max-w-xl text-white/60">
               Todos os planos dão acesso a tudo. Muda só o tempo de compromisso.
             </p>
+            <div className="mx-auto mt-8 flex max-w-2xl items-start gap-4 rounded-2xl border border-[var(--accent)]/40 bg-[var(--accent)]/[0.07] p-5 text-left sm:items-center">
+              <Hourglass size={26} className="mt-0.5 shrink-0 text-[var(--accent)] sm:mt-0" strokeWidth={1.6} />
+              <p className="text-[15px] leading-relaxed text-white/85">
+                <strong className="font-semibold text-[#F5F0EB]">Estes valores não vão se repetir.</strong> São uma condição
+                exclusiva de membro fundador, para quem entra antes do primeiro encontro. Depois que a comunidade começar, a
+                entrada será por outro valor.
+              </p>
+            </div>
           </Reveal>
           <Stagger className="mx-auto mt-14 grid max-w-5xl grid-cols-1 items-center gap-6 lg:grid-cols-3">
             {PLANS.map((plan) => (
@@ -464,7 +476,7 @@ export default function ComunidadePilaresPage() {
           <h2 className="font-display text-3xl font-bold leading-tight sm:text-5xl">
             Sua família precisa de um pilar inteiro, não de um pilar aguentando.
           </h2>
-          <p className="mx-auto mt-6 max-w-xl text-white/65">Entre como membro fundador e esteja no primeiro encontro em janeiro.</p>
+          <p className="mx-auto mt-6 max-w-xl text-white/65">A condição de membro fundador acaba quando os encontros começarem, e esse preço não volta.</p>
           <div className="mt-10 flex justify-center">
             <BuyButton href="#planos" label="Quero ser membro fundador" slug={SLUG} position="final" darkText />
           </div>
