@@ -4,6 +4,7 @@ import { Check, X, ShieldCheck, Lock, CalendarDays, Radio, ClipboardList, Scroll
 import { CRP, WHATSAPP_NUMBER } from '@/lib/constants';
 import { BuyButton } from '@/components/sales/BuyButton';
 import { KeyArt } from './KeyArt';
+import { MotionRoot, ScrollProgress, Reveal, Stagger, StaggerItem, HeroArt } from './Motion';
 
 // Comunidade Pilares: grupo semanal de formação e partilha para homens.
 // Preencha checkoutUrl de cada plano com o link da plataforma de pagamento.
@@ -160,6 +161,8 @@ function Eyebrow({ children, dark = false }: { children: React.ReactNode; dark?:
 export default function ComunidadePilaresPage() {
   return (
     <main style={{ '--accent': GOLD } as React.CSSProperties} className="min-h-screen bg-[#0B0B0C] text-[#F5F0EB]">
+      <MotionRoot>
+      <ScrollProgress />
       {/* Barra superior */}
       <header className="border-b border-white/5">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
@@ -182,18 +185,22 @@ export default function ComunidadePilaresPage() {
       <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[620px] bg-[radial-gradient(ellipse_at_top,var(--accent)_0%,transparent_65%)] opacity-[0.16]" />
         <div className="relative mx-auto max-w-5xl px-6 pb-20 pt-14 text-center md:pt-20">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">
+          <Reveal as="p" y={14} className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">
             Comunidade para homens · Encontros semanais ao vivo
-          </p>
+          </Reveal>
+          <Reveal delay={0.08} y={20}>
           <h1 className="mx-auto mt-5 max-w-3xl font-display text-[2.3rem] font-bold leading-[1.06] sm:text-5xl md:text-6xl">
             Você sustenta a casa. Quem sustenta você?
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-white/70 sm:text-lg">
+          </Reveal>
+          <Reveal as="p" delay={0.16} y={16} className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-white/70 sm:text-lg">
             Um encontro por semana entre homens que carregam família, empresa e pressão. Formação e partilha conduzidas
             pelo psicólogo Matheus Morari, para você parar de carregar tudo sozinho.
-          </p>
+          </Reveal>
 
-          <KeyArt />
+          <HeroArt>
+            <KeyArt />
+          </HeroArt>
 
           <div className="mt-12 flex flex-col items-center gap-3">
             <BuyButton href="#planos" label="Quero ser membro fundador" slug={SLUG} position="hero" darkText />
@@ -207,6 +214,7 @@ export default function ComunidadePilaresPage() {
       {/* 2. Dor */}
       <section className="bg-[#F3EEE6] text-[#1A1A1A]">
         <div className="mx-auto max-w-3xl px-6 py-24">
+          <Reveal>
           <Eyebrow dark>Todo pilar vive sob pressão</Eyebrow>
           <h2 className="mt-4 font-display text-3xl font-bold leading-tight sm:text-[2.6rem]">
             Por fora, tudo em ordem. Por dentro, a trinca já começou.
@@ -215,34 +223,35 @@ export default function ComunidadePilaresPage() {
             O pilar segura a estrutura inteira. Se ele cai, o templo cai junto. Não existe homem sem cobrança, sem peso e
             sem gente dependendo dele. O problema não é a pressão. É aguentar sem treino.
           </p>
-          <ul className="mt-10 space-y-5">
+          </Reveal>
+          <Stagger as="ul" className="mt-10 space-y-5">
             {SIGNS.map((s) => (
-              <li key={s} className="flex gap-4 text-lg leading-relaxed">
+              <StaggerItem as="li" key={s} className="flex gap-4 text-lg leading-relaxed">
                 <span className="mt-2.5 h-2 w-2 shrink-0 rounded-full bg-[#A67C52]" />
                 {s}
-              </li>
+              </StaggerItem>
             ))}
-          </ul>
-          <p className="mt-12 border-l-4 border-[#A67C52] pl-5 font-display text-xl leading-snug sm:text-2xl">
+          </Stagger>
+          <Reveal as="p" className="mt-12 border-l-4 border-[#A67C52] pl-5 font-display text-xl leading-snug sm:text-2xl">
             Resolver tudo no peito não é força. Seu filho não aprende com o que você fala. Ele grava como você reage sob
             pressão.
-          </p>
+          </Reveal>
         </div>
       </section>
 
       {/* 3. A virada */}
       <section className="relative overflow-hidden">
         <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-6 py-24 md:grid-cols-12">
-          <div className="relative mx-auto aspect-[4/5] w-full max-w-[420px] overflow-hidden rounded-2xl border border-white/10 shadow-[0_40px_100px_-40px_rgba(201,168,76,0.45)] md:col-span-5">
+          <Reveal y={40} className="relative mx-auto aspect-[4/5] w-full max-w-[420px] overflow-hidden rounded-2xl border border-white/10 shadow-[0_40px_100px_-40px_rgba(201,168,76,0.45)] md:col-span-5">
             <Image
               src="/assets/images/f2.jpeg"
               alt="Dr. Matheus Morari de perfil, pensativo, em poltrona de couro"
               fill
               sizes="(max-width: 768px) 100vw, 420px"
-              className="object-cover"
+              className="object-cover transition duration-[1.6s] ease-out hover:scale-[1.04]"
             />
-          </div>
-          <div className="md:col-span-7">
+          </Reveal>
+          <Reveal delay={0.12} className="md:col-span-7">
             <Eyebrow>A virada</Eyebrow>
             <h2 className="mt-4 font-display text-4xl font-bold leading-[1.08] sm:text-5xl">Ninguém chega ao pódio sozinho.</h2>
             <div className="mt-6 space-y-5 text-lg leading-relaxed text-white/70">
@@ -253,20 +262,22 @@ export default function ComunidadePilaresPage() {
               <p>A Comunidade Pilares é o seu treino. Não para a medalha ser sua, mas para ela chegar na sua casa.</p>
             </div>
             <p className="mt-8 font-display text-2xl italic text-[var(--accent)]">“Ferro se afia com ferro.”</p>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* 4. O que você recebe */}
       <section className="bg-[#F3EEE6] text-[#1A1A1A]">
         <div className="mx-auto max-w-5xl px-6 py-24">
+          <Reveal>
           <Eyebrow dark>Por dentro da comunidade</Eyebrow>
           <h2 className="mt-4 font-display text-3xl font-bold leading-tight sm:text-[2.6rem]">Tudo o que você recebe como membro</h2>
-          <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
+          </Reveal>
+          <Stagger className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
             {STACK.map((item, i) => {
               const Icon = STACK_ICONS[i];
               return (
-                <div key={item.title} className="flex gap-5 rounded-2xl border border-black/10 bg-white/60 p-6">
+                <StaggerItem key={item.title} className="flex gap-5 rounded-2xl border border-black/10 bg-white/60 p-6 transition duration-300 hover:-translate-y-1 hover:border-[#A67C52]/50 hover:bg-white hover:shadow-[0_20px_50px_-25px_rgba(0,0,0,0.35)]">
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1A1A1A] text-[var(--accent)]">
                     <Icon size={22} strokeWidth={1.6} />
                   </span>
@@ -274,37 +285,37 @@ export default function ComunidadePilaresPage() {
                     <h3 className="font-display text-xl font-bold">{item.title}</h3>
                     <p className="mt-1.5 leading-relaxed text-black/65">{item.text}</p>
                   </div>
-                </div>
+                </StaggerItem>
               );
             })}
-          </div>
+          </Stagger>
         </div>
       </section>
 
       {/* 5. Como funciona */}
       <section>
         <div className="mx-auto max-w-6xl px-6 py-24">
-          <div className="text-center">
+          <Reveal className="text-center">
             <h2 className="font-display text-3xl font-bold sm:text-4xl">Do sim ao primeiro encontro</h2>
             <p className="mx-auto mt-3 max-w-xl text-white/60">Quatro passos. Você só precisa dar o primeiro.</p>
-          </div>
-          <ol className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          </Reveal>
+          <Stagger as="ol" className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((step, i) => (
-              <li key={step.title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+              <StaggerItem as="li" key={step.title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 transition duration-300 hover:-translate-y-1 hover:border-[var(--accent)]/40">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--accent)]/50 font-display text-lg text-[var(--accent)]">
                   {i + 1}
                 </span>
                 <h3 className="mt-5 text-lg font-semibold">{step.title}</h3>
                 <p className="mt-2 leading-relaxed text-white/60">{step.text}</p>
-              </li>
+              </StaggerItem>
             ))}
-          </ol>
+          </Stagger>
         </div>
       </section>
 
       {/* 6. Quem conduz */}
       <section className="border-y border-white/5 bg-[#111113]">
-        <div className="mx-auto grid max-w-5xl grid-cols-1 items-center gap-10 px-6 py-20 md:grid-cols-12">
+        <Reveal className="mx-auto grid max-w-5xl grid-cols-1 items-center gap-10 px-6 py-20 md:grid-cols-12">
           <div className="relative mx-auto aspect-[4/5] w-full max-w-[300px] overflow-hidden rounded-2xl md:col-span-5">
             <Image src="/assets/images/Foto 3.jpeg" alt="Dr. Matheus Morari" fill sizes="300px" className="object-cover object-top" />
           </div>
@@ -317,25 +328,25 @@ export default function ComunidadePilaresPage() {
               em silêncio. O trabalho é técnico, direto e sem autoajuda.
             </p>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* 7. Planos */}
       <section id="planos" className="relative scroll-mt-6 overflow-hidden">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[500px] bg-[radial-gradient(ellipse_at_top,var(--accent)_0%,transparent_65%)] opacity-[0.10]" />
         <div className="relative mx-auto max-w-6xl px-6 py-24">
-          <div className="text-center">
+          <Reveal className="text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">Membro fundador</p>
             <h2 className="mt-4 font-display text-3xl font-bold sm:text-5xl">Escolha o seu plano</h2>
             <p className="mx-auto mt-4 max-w-xl text-white/60">
               Todos os planos dão acesso a tudo. Muda só o tempo de compromisso.
             </p>
-          </div>
-          <div className="mx-auto mt-14 grid max-w-5xl grid-cols-1 items-center gap-6 lg:grid-cols-3">
+          </Reveal>
+          <Stagger className="mx-auto mt-14 grid max-w-5xl grid-cols-1 items-center gap-6 lg:grid-cols-3">
             {PLANS.map((plan) => (
-              <div
+              <StaggerItem
                 key={plan.id}
-                className={`relative flex flex-col rounded-2xl border p-8 ${
+                className={`relative flex flex-col rounded-2xl border p-8 transition duration-300 hover:-translate-y-1 ${
                   plan.featured
                     ? 'border-[var(--accent)]/70 bg-gradient-to-b from-[#1d1912] to-[#121212] shadow-[0_30px_90px_-30px_rgba(201,168,76,0.6)] lg:order-2 lg:py-11'
                     : 'border-white/10 bg-[#121214]'
@@ -371,9 +382,9 @@ export default function ComunidadePilaresPage() {
                   darkText={plan.featured}
                   className={`mt-6 w-full whitespace-nowrap ${plan.featured ? '' : 'bg-transparent! border border-white/25 shadow-none!'}`}
                 />
-              </div>
+              </StaggerItem>
             ))}
-          </div>
+          </Stagger>
           <p className="mt-8 flex items-center justify-center gap-2 text-xs text-white/40">
             <Lock size={12} /> Pagamento seguro
           </p>
@@ -449,7 +460,7 @@ export default function ComunidadePilaresPage() {
       {/* 10. Chamada final */}
       <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[420px] bg-[radial-gradient(ellipse_at_bottom,var(--accent)_0%,transparent_65%)] opacity-[0.16]" />
-        <div className="relative mx-auto max-w-3xl px-6 py-24 text-center">
+        <Reveal className="relative mx-auto max-w-3xl px-6 py-24 text-center">
           <h2 className="font-display text-3xl font-bold leading-tight sm:text-5xl">
             Sua família precisa de um pilar inteiro, não de um pilar aguentando.
           </h2>
@@ -457,7 +468,7 @@ export default function ComunidadePilaresPage() {
           <div className="mt-10 flex justify-center">
             <BuyButton href="#planos" label="Quero ser membro fundador" slug={SLUG} position="final" darkText />
           </div>
-        </div>
+        </Reveal>
       </section>
 
       <footer className="border-t border-white/5 py-8 text-center text-xs text-white/40">
@@ -465,6 +476,7 @@ export default function ComunidadePilaresPage() {
         <br />
         Em crise ou risco imediato: CVV 188 (24h) · SAMU 192.
       </footer>
+      </MotionRoot>
     </main>
   );
 }

@@ -128,3 +128,9 @@ body.menu-open {
     transform 0.28s ease,
     box-shadow 0.28s ease;
 }
+
+/* LP Comunidade Pilares: brilho do nome */
+@keyframes pilares-shine {
+  0%, 100% { background-position: 100% 50%; }
+  50% { background-position: 0% 50%; }
+}

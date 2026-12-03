@@ -33,7 +33,7 @@ export function KeyArt() {
           <p className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.42em] text-[#C9A84C]">
             <span className="h-px w-8 bg-[#C9A84C]" /> Comunidade
           </p>
-          <p className="mt-3 bg-gradient-to-b from-[#F1DC9A] via-[#C9A84C] to-[#8E6F2E] bg-clip-text font-display text-[3.6rem] font-black leading-[0.9] tracking-tight text-transparent sm:text-7xl md:text-[5.5rem]">
+          <p className="mt-3 bg-[linear-gradient(110deg,#8E6F2E_0%,#C9A84C_30%,#F7E6B0_45%,#C9A84C_60%,#8E6F2E_100%)] bg-[length:250%_100%] bg-clip-text animate-[pilares-shine_7s_ease-in-out_infinite] motion-reduce:animate-none font-display text-[3.6rem] font-black leading-[0.9] tracking-tight text-transparent sm:text-7xl md:text-[5.5rem]">
             PILARES
           </p>
           <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-white/70">
