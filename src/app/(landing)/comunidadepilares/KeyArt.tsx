@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import { BookOpen, Users, ClipboardList, Shield } from 'lucide-react';
+import { GreekColumn } from './GreekColumn';
 
 // Painel-capa da Comunidade Pilares (faz o papel do mockup nas LPs de produto).
 const CHIPS = [
@@ -8,21 +9,6 @@ const CHIPS = [
   { icon: ClipboardList, label: 'Mapeamento individual' },
   { icon: Shield, label: 'Irmandade fechada' },
 ];
-
-function Column({ className = '' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 120 400" aria-hidden className={className} preserveAspectRatio="xMidYMax meet">
-      <rect x="6" y="6" width="108" height="14" fill="none" stroke="#C9A84C" strokeWidth="1.2" />
-      <path d="M16 20 H104 L96 36 H24 Z" fill="none" stroke="#C9A84C" strokeWidth="1.2" />
-      <rect x="24" y="36" width="72" height="330" fill="none" stroke="#C9A84C" strokeWidth="1.2" />
-      {[36, 48, 60, 72, 84].map((x) => (
-        <line key={x} x1={x} y1="42" x2={x} y2="360" stroke="#C9A84C" strokeOpacity="0.45" strokeWidth="0.8" />
-      ))}
-      <path d="M24 366 H96 L104 380 H16 Z" fill="none" stroke="#C9A84C" strokeWidth="1.2" />
-      <rect x="6" y="380" width="108" height="14" fill="none" stroke="#C9A84C" strokeWidth="1.2" />
-    </svg>
-  );
-}
 
 export function KeyArt() {
   return (
@@ -49,21 +35,18 @@ export function KeyArt() {
           </ul>
         </div>
 
-        {/* lado direito: retrato entre colunas */}
-        <div className="relative h-[340px] md:h-auto md:min-h-[460px]">
-          <Column className="absolute bottom-0 left-[6%] h-[88%] opacity-40" />
-          <Column className="absolute bottom-0 right-[6%] h-[88%] opacity-40" />
-          <div className="absolute inset-x-0 bottom-0 h-[96%]">
-            <Image
-              src="/assets/images/Hero-nobg.png"
-              alt="Dr. Matheus Morari"
-              fill
-              priority
-              sizes="(max-width: 768px) 100vw, 480px"
-              className="object-contain object-bottom drop-shadow-[0_20px_40px_rgba(0,0,0,0.8)]"
-            />
-          </div>
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0A0A0A] to-transparent" />
+        {/* lado direito: retrato com coluna grega ao fundo */}
+        <div className="relative h-[380px] overflow-hidden md:h-auto md:min-h-[480px]">
+          <Image
+            src="/assets/images/f6.jpeg"
+            alt="Dr. Matheus Morari sentado em poltrona, em estúdio escuro"
+            fill
+            priority
+            sizes="(max-width: 768px) 100vw, 480px"
+            className="object-cover object-[center_25%]"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-transparent to-transparent md:bg-gradient-to-r md:from-[#121212] md:via-[#121212]/30 md:to-transparent" />
+          <GreekColumn className="pointer-events-none absolute bottom-0 right-[4%] h-[92%] opacity-50" strokeOpacity={0.9} />
         </div>
       </div>
     </div>

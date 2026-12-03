@@ -5,6 +5,7 @@ import { CRP, WHATSAPP_NUMBER } from '@/lib/constants';
 import { BuyButton } from '@/components/sales/BuyButton';
 import { TestimonialsSection } from '@/components/sections/TestimonialsSection';
 import { KeyArt } from './KeyArt';
+import { GreekColumn } from './GreekColumn';
 import { MotionRoot, ScrollProgress, Reveal, Stagger, StaggerItem, HeroArt } from './Motion';
 
 // Comunidade Pilares: grupo semanal de formação e partilha para homens.
@@ -189,6 +190,8 @@ export default function ComunidadePilaresPage() {
       {/* 1. Hero */}
       <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[620px] bg-[radial-gradient(ellipse_at_top,var(--accent)_0%,transparent_65%)] opacity-[0.16]" />
+        <GreekColumn className="pointer-events-none absolute -left-10 top-10 h-[760px] opacity-[0.14] sm:left-[2%] lg:left-[6%]" />
+        <GreekColumn className="pointer-events-none absolute -right-10 top-10 h-[760px] opacity-[0.14] sm:right-[2%] lg:right-[6%]" />
         <div className="relative mx-auto max-w-5xl px-6 pb-20 pt-14 text-center md:pt-20">
           <Reveal y={18}>
             <p className="text-xs font-semibold uppercase tracking-[0.42em] text-[var(--accent)]">Comunidade</p>
