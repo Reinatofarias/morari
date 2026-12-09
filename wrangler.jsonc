@@ -1,0 +1,27 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"main": ".open-next/worker.js",
+	"name": "morari",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"services": [
+		{
+			// Referência ao próprio worker, exigida pelo OpenNext
+			"binding": "WORKER_SELF_REFERENCE",
+			"service": "morari"
+		}
+	],
+	"images": {
+		// Otimização de imagens do next/image pelo Cloudflare Images
+		"binding": "IMAGES"
+	},
+	"observability": {
+		"enabled": true
+	}
+	// Domínios (matheusmorari.com.br, www e os.) são ligados no painel do Cloudflare
+	// na hora da virada. Ver docs/CLOUDFLARE.md.
+}

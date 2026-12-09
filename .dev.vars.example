@@ -1,0 +1,21 @@
+# Copie para .dev.vars para rodar o worker localmente (npm run cf:preview).
+# Nunca coloque valores reais neste arquivo de exemplo.
+
+# Login do painel e do Matheus OS
+ADMIN_EMAIL=admin@matheusmorari.com.br
+ADMIN_PASSWORD=
+ADMIN_SESSION_SECRET=
+
+# Supabase (o OS lê o banco só pelo servidor)
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+
+# Google Agenda (integração atual da agenda)
+GOOGLE_CALENDAR_ID=
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_REFRESH_TOKEN=
+
+# Fuso do consultório (padrão: America/Porto_Velho)
+OS_TIMEZONE=America/Porto_Velho
