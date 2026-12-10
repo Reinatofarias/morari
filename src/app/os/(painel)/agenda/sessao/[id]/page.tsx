@@ -25,13 +25,14 @@ export default async function SessaoPage({
   const { id } = await params;
   const sp = await searchParams;
   const settings = await getSettingsSafe();
+  if (!settings) notFound();
   const session = await getSession(id);
-  if (!session || !settings) notFound();
+  if (!session) notFound();
   const tz = settings.timezone;
   const start = new Date(session.startsAt);
   const started = start <= new Date();
   const active = session.status === 'agendada' || session.status === 'confirmada';
-  const raw = session.raw as Record<string, string | null>;
+  const raw = session.raw as unknown as Record<string, string | null>;
   const options = active ? (await availableSlots({ settings, days: 21, ignoreSessionId: session.id })).slice(0, 40) : [];
   const back = `/agenda/sessao/${session.id}`;
 

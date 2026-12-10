@@ -271,7 +271,7 @@ export async function leadsBoard() {
       .select('id, name, phone, email, source, stage_id, value, next_action, next_action_at, last_contact_at, created_at')
       .order('updated_at', { ascending: false })
       .limit(500),
-    db.from('os_outreach').select('script_key, channel, sender, sent_at, replied_at, meeting_booked_at').order('sent_at', { ascending: false }).limit(2000),
+    db.from('os_outreach').select('id, lead_id, script_key, channel, sender, sent_at, replied_at, meeting_booked_at').order('sent_at', { ascending: false }).limit(2000),
   ]);
   return { stages: stages ?? [], leads: leads ?? [], outreach: outreach ?? [] };
 }
