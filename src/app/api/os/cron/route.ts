@@ -1,0 +1,64 @@
+import { NextResponse } from 'next/server';
+import { timingSafeEqual } from 'crypto';
+import { getDb } from '@/lib/os/db';
+import { ensureWatch, flagConflicts, isGoogleConfigured, syncCalendar, watchedCalendarIds } from '@/lib/os/google';
+import { sendReminders } from '@/lib/os/secretary';
+
+// Rotina periódica (a cada 10 minutos). Chamada pelo agendador do Supabase (pg_cron + pg_net)
+// ou por qualquer agendador externo, com o cabeçalho Authorization: Bearer CRON_SECRET.
+function authorized(request: Request) {
+  const secret = process.env.CRON_SECRET?.trim();
+  const header = request.headers.get('authorization') ?? '';
+  if (!secret) return false;
+  const a = Buffer.from(header);
+  const b = Buffer.from(`Bearer ${secret}`);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+function baseUrl(request: Request) {
+  return process.env.OS_PUBLIC_URL?.trim() || new URL(request.url).origin;
+}
+
+async function run(request: Request) {
+  if (!authorized(request)) return NextResponse.json({ ok: false }, { status: 401 });
+  const report: Record<string, unknown> = {};
+  const db = getDb();
+
+  // 1. Google: reconciliação e renovação do canal
+  if (await isGoogleConfigured()) {
+    for (const calendarId of await watchedCalendarIds()) {
+      try {
+        report[`sync:${calendarId}`] = await syncCalendar(calendarId);
+        await ensureWatch(calendarId, baseUrl(request));
+      } catch (error) {
+        report[`erro:${calendarId}`] = (error as Error).message;
+      }
+    }
+  } else {
+    report.google = 'nao_configurado';
+  }
+
+  // 2. Conflitos com bloqueios
+  report.conflitos = await flagConflicts();
+
+  // 3. Propostas vencidas: a sessão original nunca é tocada
+  const { data: expired } = await db
+    .from('os_sessions')
+    .update({ status: 'cancelada', cancel_reason: 'proposta_expirada' })
+    .eq('status', 'proposta')
+    .lt('proposal_expires_at', new Date().toISOString())
+    .select('id');
+  report.propostas_expiradas = expired?.length ?? 0;
+
+  // 4. Lembretes
+  try {
+    report.lembretes = await sendReminders();
+  } catch (error) {
+    report.lembretes = (error as Error).message;
+  }
+
+  return NextResponse.json({ ok: true, report });
+}
+
+export const GET = run;
+export const POST = run;

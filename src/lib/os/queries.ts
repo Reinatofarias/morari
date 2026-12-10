@@ -1,0 +1,292 @@
+// Leituras para as telas do OS. Toda função exige login.
+import { getDb, loadSettings, loadWorkHours, type OsSettings } from './db';
+import { computeInvoice, type PriceRule, type SessionForBilling } from './finance';
+import { assertOsSession } from './server';
+import { addDaysToKey, dateKeyInZone, wallTimeToUtc } from './time';
+
+export type SessionView = {
+  id: string;
+  patientId: string | null;
+  name: string;
+  kind: string;
+  modality: string;
+  status: string;
+  startsAt: string;
+  endsAt: string;
+  needsReschedule: boolean;
+  meetUrl: string | null;
+  source: string;
+  legacy?: boolean;
+};
+
+type SessionRowJoined = {
+  id: string;
+  patient_id: string | null;
+  contact_name: string | null;
+  kind: string;
+  modality: string;
+  status: string;
+  starts_at: string;
+  ends_at: string;
+  needs_reschedule: boolean;
+  meet_url: string | null;
+  source: string;
+  os_patients: { name: string } | { name: string }[] | null;
+};
+
+const SESSION_SELECT =
+  'id, patient_id, contact_name, kind, modality, status, starts_at, ends_at, needs_reschedule, meet_url, source, os_patients(name)';
+
+function toView(r: SessionRowJoined): SessionView {
+  const p = Array.isArray(r.os_patients) ? r.os_patients[0] : r.os_patients;
+  return {
+    id: r.id,
+    patientId: r.patient_id,
+    name: p?.name ?? r.contact_name ?? 'Sem nome',
+    kind: r.kind,
+    modality: r.modality,
+    status: r.status,
+    startsAt: r.starts_at,
+    endsAt: r.ends_at,
+    needsReschedule: r.needs_reschedule,
+    meetUrl: r.meet_url,
+    source: r.source,
+  };
+}
+
+export async function getSettingsSafe(): Promise<OsSettings | null> {
+  await assertOsSession();
+  try {
+    return await loadSettings();
+  } catch {
+    return null;
+  }
+}
+
+/** Sessões (do OS e da agenda antiga) entre dois instantes. */
+export async function sessionsBetween(from: Date, to: Date, opts: { includeCancelled?: boolean } = {}): Promise<SessionView[]> {
+  await assertOsSession();
+  const db = getDb();
+  let q = db.from('os_sessions').select(SESSION_SELECT).gte('starts_at', from.toISOString()).lt('starts_at', to.toISOString()).order('starts_at');
+  if (!opts.includeCancelled) q = q.neq('status', 'cancelada');
+  const [{ data }, legacy] = await Promise.all([
+    q,
+    db
+      .from('appointments')
+      .select('id, date, start_time, end_time, name, kind, status')
+      .gte('date', addDaysToKey(from.toISOString().slice(0, 10), -1))
+      .lte('date', addDaysToKey(to.toISOString().slice(0, 10), 1))
+      .neq('status', 'cancelado'),
+  ]);
+  const views = ((data ?? []) as SessionRowJoined[]).map(toView);
+  for (const a of legacy.data ?? []) {
+    const start = wallTimeToUtc(a.date, String(a.start_time).slice(0, 5), 'America/Sao_Paulo');
+    const end = wallTimeToUtc(a.date, String(a.end_time).slice(0, 5), 'America/Sao_Paulo');
+    if (start < from || start >= to) continue;
+    views.push({
+      id: `legacy:${a.id}`,
+      patientId: null,
+      name: a.name,
+      kind: a.kind ?? 'Atendimento',
+      modality: 'online',
+      status: a.status === 'concluido' ? 'realizada' : 'agendada',
+      startsAt: start.toISOString(),
+      endsAt: end.toISOString(),
+      needsReschedule: false,
+      meetUrl: null,
+      source: 'agenda_antiga',
+      legacy: true,
+    });
+  }
+  return views.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+}
+
+export async function getSession(id: string) {
+  await assertOsSession();
+  const { data } = await getDb().from('os_sessions').select(`${SESSION_SELECT}, cancel_reason, replaces_session_id, google_event_id, contact_whatsapp, created_at`).eq('id', id).maybeSingle();
+  return data ? { ...toView(data as SessionRowJoined), raw: data } : null;
+}
+
+export async function blocksBetween(from: Date, to: Date) {
+  await assertOsSession();
+  const { data } = await getDb()
+    .from('os_blocks')
+    .select('id, starts_at, ends_at, reason, source')
+    .lt('starts_at', to.toISOString())
+    .gt('ends_at', from.toISOString())
+    .order('starts_at');
+  return data ?? [];
+}
+
+/** Ocupados no Google que não são sessões do OS. */
+export async function googleBusyBetween(from: Date, to: Date) {
+  await assertOsSession();
+  const { data } = await getDb()
+    .from('os_calendar_busy')
+    .select('google_event_id, starts_at, ends_at, os_session_id')
+    .is('os_session_id', null)
+    .lt('starts_at', to.toISOString())
+    .gt('ends_at', from.toISOString());
+  return data ?? [];
+}
+
+export async function syncStatus() {
+  await assertOsSession();
+  const { data } = await getDb().from('os_calendar_sync').select('*');
+  return data ?? [];
+}
+
+export async function openTasks(limit = 50) {
+  await assertOsSession();
+  const { data } = await getDb()
+    .from('os_tasks')
+    .select('id, kind, priority, title, detail, patient_id, session_id, conversation_id, message_id, payload, created_at')
+    .eq('status', 'aberta')
+    .order('priority', { ascending: false })
+    .order('created_at', { ascending: true })
+    .limit(limit);
+  return data ?? [];
+}
+
+export async function conversationsList() {
+  await assertOsSession();
+  const { data } = await getDb()
+    .from('os_conversations')
+    .select('id, channel, external_id, display_name, patient_id, needs_reply, unread_count, secretary_enabled, last_message_at, last_inbound_at')
+    .order('last_message_at', { ascending: false, nullsFirst: false })
+    .limit(100);
+  return data ?? [];
+}
+
+export async function conversationMessages(conversationId: string) {
+  await assertOsSession();
+  const { data } = await getDb()
+    .from('os_messages')
+    .select('id, direction, author, body, media_type, status, error, created_at')
+    .eq('conversation_id', conversationId)
+    .order('created_at', { ascending: true })
+    .limit(300);
+  return data ?? [];
+}
+
+export type PatientListItem = {
+  id: string;
+  name: string;
+  whatsapp: string | null;
+  status: string;
+  modality: string;
+  frequency: string | null;
+  nextSession: string | null;
+  doneThisMonth: number;
+};
+
+export async function patientsList(settings: OsSettings): Promise<PatientListItem[]> {
+  await assertOsSession();
+  const db = getDb();
+  const now = new Date();
+  const monthStart = wallTimeToUtc(`${dateKeyInZone(now, settings.timezone).slice(0, 7)}-01`, '00:00', settings.timezone);
+  const [{ data: patients }, { data: plans }, { data: upcoming }, { data: done }] = await Promise.all([
+    db.from('os_patients').select('id, name, whatsapp, status, modality').order('name'),
+    db.from('os_care_plans').select('patient_id, frequency').eq('active', true),
+    db.from('os_sessions').select('patient_id, starts_at').in('status', ['agendada', 'confirmada']).gte('starts_at', now.toISOString()).order('starts_at'),
+    db.from('os_sessions').select('patient_id').eq('status', 'realizada').gte('starts_at', monthStart.toISOString()),
+  ]);
+  return (patients ?? []).map((p) => ({
+    id: p.id,
+    name: p.name,
+    whatsapp: p.whatsapp,
+    status: p.status,
+    modality: p.modality,
+    frequency: plans?.find((pl) => pl.patient_id === p.id)?.frequency ?? null,
+    nextSession: upcoming?.find((u) => u.patient_id === p.id)?.starts_at ?? null,
+    doneThisMonth: (done ?? []).filter((d) => d.patient_id === p.id).length,
+  }));
+}
+
+export async function patientDetail(id: string) {
+  await assertOsSession();
+  const db = getDb();
+  const [{ data: patient }, { data: plan }, { data: prices }, { data: sessions }, { data: invoices }] = await Promise.all([
+    db.from('os_patients').select('*').eq('id', id).maybeSingle(),
+    db.from('os_care_plans').select('*').eq('patient_id', id).eq('active', true).maybeSingle(),
+    db.from('os_prices').select('*').eq('patient_id', id).order('valid_from', { ascending: false }),
+    db.from('os_sessions').select(SESSION_SELECT).eq('patient_id', id).order('starts_at', { ascending: false }).limit(500),
+    db.from('os_invoices').select('*').eq('patient_id', id).order('competence', { ascending: false }),
+  ]);
+  if (!patient) return null;
+  return {
+    patient,
+    plan,
+    prices: prices ?? [],
+    sessions: ((sessions ?? []) as SessionRowJoined[]).map(toView),
+    invoices: invoices ?? [],
+  };
+}
+
+export function toPriceRules(rows: Record<string, unknown>[]): PriceRule[] {
+  return rows.map((r) => ({
+    billingMode: r.billing_mode as 'avulso' | 'assinatura',
+    amountCents: r.amount_cents as number,
+    sessionsIncluded: (r.sessions_included as number | null) ?? null,
+    extraSessionCents: (r.extra_session_cents as number | null) ?? null,
+    chargeNoShow: !!r.charge_no_show,
+    validFrom: r.valid_from as string,
+    validTo: (r.valid_to as string | null) ?? null,
+  }));
+}
+
+/** Prévia do fechamento de um mês para todos os pacientes ativos. */
+export async function financeMonth(competence: string, settings: OsSettings) {
+  await assertOsSession();
+  const db = getDb();
+  const tz = settings.timezone;
+  const from = wallTimeToUtc(competence, '00:00', tz);
+  const nextMonth = addDaysToKey(competence, 32).slice(0, 8) + '01';
+  const to = wallTimeToUtc(nextMonth, '00:00', tz);
+  const [{ data: patients }, { data: prices }, { data: sessions }, { data: invoices }] = await Promise.all([
+    db.from('os_patients').select('id, name, status').neq('status', 'encerrado').order('name'),
+    db.from('os_prices').select('*'),
+    db.from('os_sessions').select('id, patient_id, starts_at, status').gte('starts_at', from.toISOString()).lt('starts_at', to.toISOString()),
+    db.from('os_invoices').select('*').eq('competence', competence),
+  ]);
+  const todayKey = dateKeyInZone(new Date(), tz);
+  return (patients ?? []).map((p) => {
+    const mine: SessionForBilling[] = (sessions ?? [])
+      .filter((s) => s.patient_id === p.id)
+      .map((s) => ({ id: s.id, dateKey: dateKeyInZone(new Date(s.starts_at), tz), status: s.status }));
+    const rules = toPriceRules((prices ?? []).filter((r) => r.patient_id === p.id));
+    const preview = computeInvoice(competence, mine, rules, todayKey);
+    const invoice = (invoices ?? []).find((i) => i.patient_id === p.id && i.status !== 'cancelada') ?? null;
+    return { patient: p, preview, invoice };
+  });
+}
+
+export async function leadsBoard() {
+  await assertOsSession();
+  const db = getDb();
+  const [{ data: stages }, { data: leads }, { data: outreach }] = await Promise.all([
+    db.from('crm_stages').select('id, name, position, color, kind').order('position'),
+    db
+      .from('crm_leads')
+      .select('id, name, phone, email, source, stage_id, value, next_action, next_action_at, last_contact_at, created_at')
+      .order('updated_at', { ascending: false })
+      .limit(500),
+    db.from('os_outreach').select('script_key, channel, sender, sent_at, replied_at, meeting_booked_at').order('sent_at', { ascending: false }).limit(2000),
+  ]);
+  return { stages: stages ?? [], leads: leads ?? [], outreach: outreach ?? [] };
+}
+
+export async function workHoursSafe() {
+  await assertOsSession();
+  try {
+    return await loadWorkHours();
+  } catch {
+    return [];
+  }
+}
+
+export async function patientOptions() {
+  await assertOsSession();
+  const { data } = await getDb().from('os_patients').select('id, name').neq('status', 'encerrado').order('name');
+  return data ?? [];
+}

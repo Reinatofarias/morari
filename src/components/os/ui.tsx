@@ -1,0 +1,139 @@
+import Link from 'next/link';
+import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+
+// Classes de campo reutilizadas nos formulários do OS
+export const inputClass =
+  'w-full rounded-lg border border-surface-soft bg-background px-3 py-2.5 text-sm text-ice outline-none placeholder:text-muted focus:border-gold';
+export const labelClass = 'block text-xs font-medium uppercase tracking-wider text-muted-light';
+
+export const STATUS_STYLE: Record<string, { label: string; className: string }> = {
+  proposta: { label: 'Proposta', className: 'border-violet-400/40 bg-violet-400/10 text-violet-200' },
+  agendada: { label: 'Agendada', className: 'border-sky-400/40 bg-sky-400/10 text-sky-200' },
+  confirmada: { label: 'Confirmada', className: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-200' },
+  realizada: { label: 'Realizada', className: 'border-gold/50 bg-gold/10 text-gold' },
+  falta: { label: 'Falta', className: 'border-rose-400/40 bg-rose-400/10 text-rose-200' },
+  cancelada: { label: 'Cancelada', className: 'border-surface-soft bg-surface-soft/40 text-muted-light' },
+  conflito: { label: 'Remarcar', className: 'border-rose-500/60 bg-rose-500/15 text-rose-100' },
+};
+
+export function StatusBadge({ status, conflict = false }: { status: string; conflict?: boolean }) {
+  const s = conflict ? STATUS_STYLE.conflito : STATUS_STYLE[status] ?? { label: status, className: 'border-surface-soft text-muted-light' };
+  return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${s.className}`}>{s.label}</span>;
+}
+
+export function Card({ title, action, children, className = '' }: { title?: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={`rounded-xl border border-surface-soft bg-surface ${className}`}>
+      {title ? (
+        <div className="flex items-center justify-between gap-3 border-b border-surface-soft px-5 py-3.5">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-ice">{title}</h2>
+          {action}
+        </div>
+      ) : null}
+      <div className="p-5">{children}</div>
+    </section>
+  );
+}
+
+export function Stat({ label, value, hint, tone = 'default' }: { label: string; value: React.ReactNode; hint?: string; tone?: 'default' | 'gold' | 'alert' }) {
+  const color = tone === 'gold' ? 'text-gold' : tone === 'alert' ? 'text-rose-300' : 'text-ice';
+  return (
+    <div className="rounded-xl border border-surface-soft bg-surface px-5 py-4">
+      <p className="text-xs uppercase tracking-wider text-muted-light">{label}</p>
+      <p className={`mt-2 font-display text-3xl tabular-nums ${color}`}>{value}</p>
+      {hint ? <p className="mt-1 text-xs text-muted-light">{hint}</p> : null}
+    </div>
+  );
+}
+
+export function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="py-2 text-sm text-muted-light">{children}</p>;
+}
+
+/** Faixa com a mensagem da última ação (vem na URL: ?ok= ou ?erro=). */
+export function Flash({ ok, erro }: { ok?: string; erro?: string }) {
+  if (!ok && !erro) return null;
+  return (
+    <div
+      role={erro ? 'alert' : 'status'}
+      className={`mb-6 flex items-start gap-3 rounded-lg border px-4 py-3 text-sm ${
+        erro ? 'border-rose-400/40 bg-rose-400/10 text-rose-100' : 'border-emerald-400/40 bg-emerald-400/10 text-emerald-100'
+      }`}
+    >
+      {erro ? <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" /> : <CheckCircle2 aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />}
+      <span>{erro ?? ok}</span>
+    </div>
+  );
+}
+
+export function PageTitle({ title, description, actions }: { title: string; description?: string; actions?: React.ReactNode }) {
+  return (
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 className="font-display text-3xl text-ice">{title}</h1>
+        {description ? <p className="mt-1 text-sm text-muted-light">{description}</p> : null}
+      </div>
+      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+    </header>
+  );
+}
+
+export function Tabs({ items, active }: { items: { href: string; label: string; key: string }[]; active: string }) {
+  return (
+    <nav aria-label="Abas" className="mb-6 flex gap-1 overflow-x-auto border-b border-surface-soft">
+      {items.map((t) => (
+        <Link
+          key={t.key}
+          href={t.href}
+          aria-current={t.key === active ? 'page' : undefined}
+          className={`whitespace-nowrap border-b-2 px-4 py-2.5 text-sm ${
+            t.key === active ? 'border-gold text-ice' : 'border-transparent text-muted-light hover:text-ice'
+          }`}
+        >
+          {t.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export function Button({
+  children,
+  variant = 'primary',
+  className = '',
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'danger' }) {
+  const styles = {
+    primary: 'bg-gold text-background hover:bg-gold-soft',
+    secondary: 'border border-surface-soft bg-surface-soft/40 text-ice hover:border-gold/60',
+    ghost: 'text-muted-light hover:text-ice',
+    danger: 'border border-rose-400/40 text-rose-200 hover:bg-rose-400/10',
+  }[variant];
+  return (
+    <button {...props} className={`inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition disabled:opacity-50 ${styles} ${className}`}>
+      {children}
+    </button>
+  );
+}
+
+export function ButtonLink({ href, children, variant = 'secondary' }: { href: string; children: React.ReactNode; variant?: 'primary' | 'secondary' }) {
+  const styles = variant === 'primary' ? 'bg-gold text-background hover:bg-gold-soft' : 'border border-surface-soft bg-surface-soft/40 text-ice hover:border-gold/60';
+  return (
+    <Link href={href} className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium ${styles}`}>
+      {children}
+    </Link>
+  );
+}
+
+/** Aviso quando o banco do OS ainda não foi preparado (migração não aplicada). */
+export function SetupNotice() {
+  return (
+    <div className="rounded-xl border border-amber-400/40 bg-amber-400/10 p-5 text-sm text-amber-100">
+      <p className="font-semibold">O banco do Matheus OS ainda não foi preparado neste ambiente.</p>
+      <p className="mt-1">
+        Rode a migração <code className="rounded bg-background/60 px-1">supabase/migrations/20261210090000_create_os_schema.sql</code> no Supabase
+        (SQL Editor) e recarregue a página.
+      </p>
+    </div>
+  );
+}

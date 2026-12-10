@@ -1,0 +1,110 @@
+// Testa a migração do OS num Postgres real (PGlite, em memória).
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { PGlite } from '@electric-sql/pglite';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+const MIGRATION = readFileSync(
+  join(process.cwd(), 'supabase/migrations/20261210090000_create_os_schema.sql'),
+  'utf8',
+);
+
+let db: PGlite;
+
+async function book(starts: string, ends: string, key: string | null, opts: { fresh?: boolean; source?: string } = {}) {
+  const res = await db.query<{ id: string; status: string }>(
+    `select id, status from public.os_book_session($1::timestamptz, $2::timestamptz, $3, $4, 'sessao', null, 'Teste', '+5569999999999', 'agendada', null, $5)`,
+    [starts, ends, key, opts.source ?? 'os', opts.fresh ?? false],
+  );
+  return res.rows[0];
+}
+
+async function bookError(starts: string, ends: string, key: string | null, opts: { fresh?: boolean } = {}) {
+  try {
+    await book(starts, ends, key, opts);
+    return null;
+  } catch (error) {
+    return (error as Error).message;
+  }
+}
+
+beforeAll(async () => {
+  db = new PGlite();
+  await db.exec(`
+    create role anon; create role authenticated;
+    -- agenda antiga (stub com as colunas usadas pela função)
+    create table public.appointments (
+      id uuid primary key default gen_random_uuid(),
+      date date not null, start_time time not null, end_time time not null,
+      status text not null default 'confirmado'
+    );
+  `);
+  await db.exec(MIGRATION);
+  // A migração precisa poder rodar de novo sem erro
+  await db.exec(MIGRATION);
+});
+
+describe('migração do OS', () => {
+  it('cria a configuração padrão e a jornada', async () => {
+    const s = await db.query<{ timezone: string; secretary_mode: string }>('select timezone, secretary_mode from os_settings');
+    expect(s.rows[0]).toEqual({ timezone: 'America/Porto_Velho', secretary_mode: 'assistido' });
+    const h = await db.query<{ n: number }>('select count(*)::int as n from os_work_hours');
+    expect(h.rows[0].n).toBe(10);
+  });
+
+  it('reserva e impede sobreposição', async () => {
+    const first = await book('2027-01-11 13:00+00', '2027-01-11 13:50+00', 'a1');
+    expect(first.status).toBe('agendada');
+    expect(await bookError('2027-01-11 13:30+00', '2027-01-11 14:20+00', 'a2')).toMatch(/horario_ocupado/);
+    // encostado não conflita
+    const next = await book('2027-01-11 13:50+00', '2027-01-11 14:40+00', 'a3');
+    expect(next.status).toBe('agendada');
+  });
+
+  it('é idempotente pela chave', async () => {
+    const again = await book('2027-01-11 13:00+00', '2027-01-11 13:50+00', 'a1');
+    const count = await db.query<{ n: number }>("select count(*)::int as n from os_sessions where idempotency_key = 'a1'");
+    expect(count.rows[0].n).toBe(1);
+    expect(again.status).toBe('agendada');
+  });
+
+  it('respeita bloqueios do OS e ocupados do Google', async () => {
+    await db.exec(`insert into os_blocks (starts_at, ends_at, reason) values ('2027-01-12 12:00+00', '2027-01-12 16:00+00', 'consulta')`);
+    expect(await bookError('2027-01-12 13:00+00', '2027-01-12 13:50+00', 'b1')).toMatch(/horario_bloqueado/);
+    await db.exec(`insert into os_calendar_busy (calendar_id, google_event_id, starts_at, ends_at)
+                   values ('primary', 'ev1', '2027-01-13 12:00+00', '2027-01-13 13:00+00')`);
+    expect(await bookError('2027-01-13 12:30+00', '2027-01-13 13:20+00', 'b2')).toMatch(/horario_ocupado_google/);
+  });
+
+  it('respeita a agenda antiga', async () => {
+    await db.exec(`insert into appointments (date, start_time, end_time) values ('2027-01-14', '10:00', '11:00')`);
+    // 10:00 em Brasília = 13:00 UTC
+    expect(await bookError('2027-01-14 13:15+00', '2027-01-14 14:05+00', 'c1')).toMatch(/horario_ocupado/);
+  });
+
+  it('suspende reservas do link público sem sincronização recente', async () => {
+    expect(await bookError('2027-01-15 13:00+00', '2027-01-15 13:50+00', 'd1', { fresh: true })).toMatch(/agenda_desatualizada/);
+    await db.exec(`insert into os_calendar_sync (calendar_id, last_synced_at) values ('primary', now() - interval '1 hour')`);
+    expect(await bookError('2027-01-15 13:00+00', '2027-01-15 13:50+00', 'd1', { fresh: true })).toMatch(/agenda_desatualizada/);
+    await db.exec(`update os_calendar_sync set last_synced_at = now()`);
+    const ok = await book('2027-01-15 13:00+00', '2027-01-15 13:50+00', 'd1', { fresh: true });
+    expect(ok.status).toBe('agendada');
+  });
+
+  it('libera o horário de sessão cancelada', async () => {
+    await db.exec(`update os_sessions set status = 'cancelada' where idempotency_key = 'a3'`);
+    const ok = await book('2027-01-11 14:00+00', '2027-01-11 14:30+00', 'e1');
+    expect(ok.status).toBe('agendada');
+  });
+
+  it('permite uma cobrança válida por paciente e mês', async () => {
+    const p = await db.query<{ id: string }>(`insert into os_patients (name) values ('Paciente') returning id`);
+    const id = p.rows[0].id;
+    await db.query(`insert into os_invoices (patient_id, competence, total_cents, breakdown) values ($1, '2027-01-01', 1000, '{}')`, [id]);
+    await expect(
+      db.query(`insert into os_invoices (patient_id, competence, total_cents, breakdown) values ($1, '2027-01-01', 1000, '{}')`, [id]),
+    ).rejects.toThrow();
+    await db.query(`update os_invoices set status = 'cancelada' where patient_id = $1`, [id]);
+    await db.query(`insert into os_invoices (patient_id, competence, total_cents, breakdown) values ($1, '2027-01-01', 1200, '{}')`, [id]);
+  });
+});

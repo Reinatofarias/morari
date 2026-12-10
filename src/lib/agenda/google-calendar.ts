@@ -129,7 +129,7 @@ async function getOAuthAccessToken(credentials: GoogleOAuthCredentials) {
   return data.access_token;
 }
 
-async function getAccessToken() {
+export async function getAccessToken() {
   const oauthCredentials = readOAuthCredentials();
   if (oauthCredentials) {
     return getOAuthAccessToken(oauthCredentials);
