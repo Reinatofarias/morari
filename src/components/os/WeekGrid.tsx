@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { GridCard } from '@/components/os/GridCard';
 import { osHref } from '@/lib/os/config';
 import { WEEKDAY_SHORT } from '@/lib/os/format';
 import type { SessionView } from '@/lib/os/queries';
@@ -11,6 +11,8 @@ type Item = {
   label: string;
   sub?: string;
   href?: string;
+  meetUrl?: string | null;
+  status?: string;
   tone: 'agendada' | 'confirmada' | 'realizada' | 'falta' | 'proposta' | 'conflito' | 'bloqueio' | 'google' | 'antiga';
 };
 
@@ -27,6 +29,14 @@ const TONE: Record<Item['tone'], string> = {
 };
 
 const HOUR_PX = 56;
+
+const STATUS_LABEL: Record<string, string> = {
+  agendada: 'Agendada',
+  confirmada: 'Confirmada',
+  realizada: 'Realizada',
+  falta: 'Não compareceu',
+  proposta: 'Proposta enviada',
+};
 
 type Piece = { item: Item; top: number; height: number; lane: number; lanes: number };
 
@@ -85,7 +95,7 @@ export function WeekGrid({
   base: '' | '/os';
   sessions: SessionView[];
   blocks: { id: string; starts_at: string; ends_at: string; reason: string | null }[];
-  busy: { google_event_id: string; starts_at: string; ends_at: string }[];
+  busy: { google_event_id: string; starts_at: string; ends_at: string; meet_url?: string | null; title?: string | null }[];
   startHour: number;
   endHour: number;
   todayKey: string;
@@ -99,10 +109,13 @@ export function WeekGrid({
       label: s.name,
       sub: s.kind === 'diagnostico' ? 'Diagnóstico' : undefined,
       href: s.legacy ? undefined : osHref(base, `/agenda/sessao/${s.id}`),
+      // Sessões da agenda antiga não guardam o Meet: usa o do evento espelhado no Google
+      meetUrl: s.meetUrl ?? busy.find((g) => g.meet_url && Math.abs(new Date(g.starts_at).getTime() - new Date(s.startsAt).getTime()) <= 5 * 60_000)?.meet_url ?? null,
+      status: s.legacy ? 'Agenda antiga' : s.needsReschedule ? 'Precisa remarcar' : STATUS_LABEL[s.status] ?? s.status,
       tone: s.legacy ? 'antiga' : s.needsReschedule ? 'conflito' : (s.status as Item['tone']),
     })),
     ...blocks.map<Item>((b) => ({ key: b.id, start: new Date(b.starts_at), end: new Date(b.ends_at), label: 'Bloqueado', sub: b.reason ?? undefined, tone: 'bloqueio' })),
-    ...busy.map<Item>((g) => ({ key: g.google_event_id, start: new Date(g.starts_at), end: new Date(g.ends_at), label: 'Ocupado no Google', tone: 'google' })),
+    ...busy.map<Item>((g) => ({ key: g.google_event_id, start: new Date(g.starts_at), end: new Date(g.ends_at), label: 'Ocupado no Google', sub: g.title ?? undefined, meetUrl: g.meet_url ?? null, status: 'Compromisso no Google Agenda', tone: 'google' })),
   ];
 
   // Cada item é recortado por dia (um bloqueio de vários dias aparece em cada coluna)
@@ -158,25 +171,27 @@ export function WeekGrid({
               {pieces(d).map(({ item, top, height, lane, lanes }) => {
                 const content = (
                   <>
-                    <p className="truncate text-xs font-semibold">{item.label}</p>
+                    <span className="block truncate pr-3 text-xs font-semibold">{item.label}</span>
                     {height > 34 ? (
-                      <p className="truncate font-mono text-[11px] opacity-80">
+                      <span className="block truncate font-mono text-[11px] opacity-80">
                         {timeInZone(item.start, tz)}
                         {item.sub ? ` · ${item.sub}` : ''}
-                      </p>
+                      </span>
                     ) : null}
                   </>
                 );
                 const pos = { top, height, left: `calc(${(lane / lanes) * 100}% + 4px)`, width: `calc(${100 / lanes}% - 8px)` };
                 const cls = `absolute overflow-hidden rounded-md border border-l-[3px] px-2 py-1 transition ${TONE[item.tone]}`;
-                return item.href ? (
-                  <Link key={`${item.key}-${d}`} href={item.href} className={`${cls} hover:-translate-y-px hover:os-shadow-lg`} style={pos}>
+                const when = `${WEEKDAY_SHORT[weekdayOfKey(d)]}, ${d.slice(8)}/${d.slice(5, 7)} · ${timeInZone(item.start, tz)}–${timeInZone(item.end, tz)}`;
+                return (
+                  <GridCard
+                    key={`${item.key}-${d}`}
+                    className={cls}
+                    style={pos}
+                    info={{ title: item.label, when, status: item.status, note: item.sub, meetUrl: item.meetUrl, href: item.href }}
+                  >
                     {content}
-                  </Link>
-                ) : (
-                  <div key={`${item.key}-${d}`} className={cls} style={pos}>
-                    {content}
-                  </div>
+                  </GridCard>
                 );
               })}
             </div>

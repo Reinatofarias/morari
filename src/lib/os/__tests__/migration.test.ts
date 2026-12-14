@@ -126,4 +126,16 @@ describe('migração do OS', () => {
     await expect(db.query(`insert into os_innovations (name, status) values ('X', 'talvez')`)).rejects.toThrow();
     await expect(db.query(`insert into os_innovations (name) values ('  ')`)).rejects.toThrow();
   });
+
+  it('agenda: guarda link do Meet e título dos eventos do Google (roda duas vezes)', async () => {
+    const sql = readFileSync(join(process.cwd(), 'supabase/migrations/20261214190000_os_busy_meet.sql'), 'utf8');
+    await db.exec(sql);
+    await db.exec(sql);
+    await db.query(
+      `insert into os_calendar_busy (calendar_id, google_event_id, starts_at, ends_at, meet_url, title)
+       values ('c', 'meet-1', '2027-01-04T13:00:00Z', '2027-01-04T14:00:00Z', 'https://meet.google.com/abc-defg-hij', 'Sessão')`,
+    );
+    const r = await db.query<{ meet_url: string }>(`select meet_url from os_calendar_busy where google_event_id = 'meet-1'`);
+    expect(r.rows[0].meet_url).toContain('meet.google.com');
+  });
 });

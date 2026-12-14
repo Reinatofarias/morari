@@ -22,7 +22,21 @@ type GoogleEvent = {
   end?: { date?: string; dateTime?: string };
   extendedProperties?: { private?: Record<string, string> };
   hangoutLink?: string;
+  summary?: string;
+  conferenceData?: { entryPoints?: { entryPointType?: string; uri?: string }[] };
 };
+
+/** Link de vídeo do evento (Meet ou outro informado na conferência). */
+export function eventMeetUrl(ev: GoogleEvent): string | null {
+  if (ev.hangoutLink) return ev.hangoutLink;
+  const video = ev.conferenceData?.entryPoints?.find((e) => e.entryPointType === 'video' && e.uri);
+  return video?.uri ?? null;
+}
+
+/** Colunas novas (meet_url, title) podem ainda não existir se o SQL não foi rodado. */
+function isMissingColumn(error: { code?: string; message?: string } | null) {
+  return !!error && (error.code === '42703' || error.code === 'PGRST204' || /column/i.test(error.message ?? ''));
+}
 
 function clean(value: string | undefined) {
   const v = value?.trim().replace(/^['"]|['"]$/g, '');
@@ -123,11 +137,17 @@ export async function syncCalendar(calendarId: string): Promise<{ changed: numbe
           starts_at: interval.start.toISOString(),
           ends_at: interval.end.toISOString(),
           os_session_id: ev.extendedProperties?.private?.os_session_id ?? null,
+          meet_url: eventMeetUrl(ev),
+          title: ev.summary?.slice(0, 200) ?? null,
           updated_at: new Date().toISOString(),
         });
       }
       if (upserts.length) {
-        const { error } = await db.from('os_calendar_busy').upsert(upserts, { onConflict: 'calendar_id,google_event_id' });
+        let { error } = await db.from('os_calendar_busy').upsert(upserts, { onConflict: 'calendar_id,google_event_id' });
+        if (isMissingColumn(error)) {
+          const basic = upserts.map(({ meet_url: _m, title: _t, ...rest }) => rest);
+          ({ error } = await db.from('os_calendar_busy').upsert(basic, { onConflict: 'calendar_id,google_event_id' }));
+        }
         if (error) throw new Error(`os_calendar_busy: ${error.code ?? error.message}`);
       }
       if (deletes.length) {

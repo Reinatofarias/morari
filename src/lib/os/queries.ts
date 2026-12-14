@@ -125,13 +125,18 @@ export async function blocksBetween(from: Date, to: Date) {
 /** Ocupados no Google que não são sessões do OS. */
 export async function googleBusyBetween(from: Date, to: Date) {
   await assertOsSession();
-  const { data } = await getDb()
-    .from('os_calendar_busy')
-    .select('google_event_id, starts_at, ends_at, os_session_id')
-    .is('os_session_id', null)
-    .lt('starts_at', to.toISOString())
-    .gt('ends_at', from.toISOString());
-  return data ?? [];
+  const query = (cols: string) =>
+    getDb()
+      .from('os_calendar_busy')
+      .select(cols)
+      .is('os_session_id', null)
+      .lt('starts_at', to.toISOString())
+      .gt('ends_at', from.toISOString());
+  type Busy = { google_event_id: string; starts_at: string; ends_at: string; meet_url?: string | null; title?: string | null };
+  const full = await query('google_event_id, starts_at, ends_at, meet_url, title');
+  if (!full.error) return (full.data ?? []) as unknown as Busy[];
+  const basic = await query('google_event_id, starts_at, ends_at');
+  return (basic.data ?? []) as unknown as Busy[];
 }
 
 export async function syncStatus() {
