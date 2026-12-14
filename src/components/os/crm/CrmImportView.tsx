@@ -142,7 +142,7 @@ function buildRecord(row: Cell[], mapping: TargetField[]) {
   return record;
 }
 
-export function CrmImportView() {
+export function CrmImportView({ base }: { base: '' | '/os' }) {
   const [stages, setStages] = React.useState<CrmStage[]>([]);
   const [loadingStages, setLoadingStages] = React.useState(true);
   const [stageError, setStageError] = React.useState('');
@@ -270,10 +270,10 @@ export function CrmImportView() {
 
   if (result) {
     return (
-      <div className="max-w-xl rounded-3xl border border-emerald-500/30 bg-emerald-500/10 p-8 space-y-4">
+      <div className="max-w-xl rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-8 space-y-4">
         <CheckCircle2 className="w-8 h-8 text-emerald-400" />
-        <h3 className="text-lg font-bold text-white">Importação concluída</h3>
-        <ul className="text-sm text-slate-200 space-y-1">
+        <h3 className="text-lg font-bold text-ice">Importação concluída</h3>
+        <ul className="text-sm text-ice space-y-1">
           <li>{result.inserted} lead(s) novos adicionados ao funil</li>
           {result.updated > 0 && <li>{result.updated} lead(s) existentes atualizados</li>}
           {result.skipped > 0 && <li>{result.skipped} ignorados por já existirem (mesmo e-mail ou telefone)</li>}
@@ -281,7 +281,7 @@ export function CrmImportView() {
         </ul>
         {importError && <p className="text-sm text-rose-300">Parou antes do fim: {importError}</p>}
         <div className="flex gap-2 pt-2">
-          <Link href="/admin/crm" className={buttonPrimary}>
+          <Link href={`${base}/leads`} className={buttonPrimary}>
             Ver no funil
           </Link>
           <button onClick={reset} className={buttonGhost}>
@@ -298,16 +298,16 @@ export function CrmImportView() {
       {!fileName && (
         <div className="space-y-4">
           <label
-            className="flex flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-slate-700 bg-slate-900/50 p-12 text-center cursor-pointer hover:border-amber-500/60 transition-all"
+            className="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-muted/40 bg-surface/50 p-12 text-center cursor-pointer hover:border-gold/60 transition-all"
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => {
               event.preventDefault();
               void onFile(event.dataTransfer.files[0]);
             }}
           >
-            {parsing ? <Loader2 className="w-8 h-8 text-amber-400 animate-spin" /> : <Upload className="w-8 h-8 text-amber-400" />}
-            <span className="text-base font-semibold text-white">Arraste sua planilha aqui ou clique para escolher</span>
-            <span className="text-xs text-slate-400">Excel (.xlsx) ou CSV. A primeira linha deve ter os nomes das colunas.</span>
+            {parsing ? <Loader2 className="w-8 h-8 text-gold animate-spin" /> : <Upload className="w-8 h-8 text-gold" />}
+            <span className="text-base font-semibold text-ice">Arraste sua planilha aqui ou clique para escolher</span>
+            <span className="text-xs text-muted-light">Excel (.xlsx) ou CSV. A primeira linha deve ter os nomes das colunas.</span>
             <input
               type="file"
               accept=".xlsx,.csv,.txt,.xls"
@@ -325,12 +325,12 @@ export function CrmImportView() {
 
       {fileName && (
         <>
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-surface-soft bg-surface/60 p-4">
             <div className="flex items-center gap-3">
               <FileSpreadsheet className="w-5 h-5 text-emerald-400" />
               <div>
-                <p className="text-sm font-semibold text-white">{fileName}</p>
-                <p className="text-xs text-slate-400">
+                <p className="text-sm font-semibold text-ice">{fileName}</p>
+                <p className="text-xs text-muted-light">
                   {rows.length} linha(s) · {headers.length} coluna(s) · {usable} com dados de contato
                 </p>
               </div>
@@ -340,16 +340,16 @@ export function CrmImportView() {
             </button>
           </div>
 
-          <section className="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 space-y-4">
+          <section className="rounded-xl border border-surface-soft bg-surface/60 p-6 space-y-4">
             <div>
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider">1. Ligue as colunas aos campos do CRM</h3>
-              <p className="text-xs text-slate-400 mt-1">Já tentei adivinhar pelos nomes das colunas. Confira e ajuste se precisar.</p>
+              <h3 className="text-sm font-bold text-ice uppercase tracking-wider">1. Ligue as colunas aos campos do CRM</h3>
+              <p className="text-xs text-muted-light mt-1">Já tentei adivinhar pelos nomes das colunas. Confira e ajuste se precisar.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
               {headers.map((header, index) => (
-                <div key={`${header}-${index}`} className="rounded-xl border border-slate-800 bg-slate-950 p-3">
-                  <p className="text-xs font-semibold text-slate-200 truncate">{header}</p>
-                  <p className="text-[11px] text-slate-500 truncate mb-2">Ex.: {cellText(rows[0]?.[index]) || '—'}</p>
+                <div key={`${header}-${index}`} className="rounded-xl border border-surface-soft bg-background p-3">
+                  <p className="text-xs font-semibold text-ice truncate">{header}</p>
+                  <p className="text-[11px] text-muted truncate mb-2">Ex.: {cellText(rows[0]?.[index]) || '—'}</p>
                   <select
                     className={`${inputClass} py-1.5 text-xs`}
                     value={mapping[index] ?? ''}
@@ -368,12 +368,12 @@ export function CrmImportView() {
               ))}
             </div>
             {!hasIdentity && (
-              <p className="text-sm text-amber-300">Ligue pelo menos uma coluna a Nome, E-mail ou Telefone.</p>
+              <p className="text-sm text-gold">Ligue pelo menos uma coluna a Nome, E-mail ou Telefone.</p>
             )}
           </section>
 
-          <section className="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 space-y-4">
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider">2. Onde esses leads entram</h3>
+          <section className="rounded-xl border border-surface-soft bg-surface/60 p-6 space-y-4">
+            <h3 className="text-sm font-bold text-ice uppercase tracking-wider">2. Onde esses leads entram</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
               <Field label="Etapa inicial">
                 <select className={inputClass} value={stageId} onChange={(event) => setStageId(event.target.value)}>
@@ -399,11 +399,11 @@ export function CrmImportView() {
             </div>
           </section>
 
-          <section className="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 space-y-4">
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider">3. Prévia</h3>
+          <section className="rounded-xl border border-surface-soft bg-surface/60 p-6 space-y-4">
+            <h3 className="text-sm font-bold text-ice uppercase tracking-wider">3. Prévia</h3>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="text-slate-400">
+                <thead className="text-muted-light">
                   <tr>
                     {['Nome', 'Telefone', 'E-mail', 'Empresa', 'Cargo', 'Cidade', 'Origem', 'Etiquetas'].map((label) => (
                       <th key={label} className="p-2 text-left font-semibold">
@@ -412,7 +412,7 @@ export function CrmImportView() {
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800 text-slate-200">
+                <tbody className="divide-y divide-surface-soft text-ice">
                   {records.slice(0, 5).map((record, index) => (
                     <tr key={index}>
                       <td className="p-2">{record.name}</td>
@@ -431,7 +431,7 @@ export function CrmImportView() {
             {importError && <p className="text-sm text-rose-300">{importError}</p>}
             <div className="flex items-center justify-end gap-3">
               {importing && (
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-muted-light">
                   Importando {progress} de {records.length}...
                 </span>
               )}

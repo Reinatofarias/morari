@@ -6,12 +6,19 @@ const OS_HOSTS = "(os\\.matheusmorari\\.com\\.br|os\\.localhost)";
 
 const nextConfig: NextConfig = {
   // A entrada do painel antigo (/admin) abre o Matheus OS. As telas internas do
-  // painel antigo (CRM com importação, Meta, performance, Google) continuam no ar.
+  // painel antigo (Meta, performance, Google) continuam no ar; o CRM foi para o OS.
   // Redirecionamento temporário (307) para poder voltar atrás sem cache preso.
   async redirects() {
     return [
       { source: "/admin", destination: "/os", permanent: false },
       { source: "/admin/login", destination: "/os/entrar", permanent: false },
+      // O CRM antigo foi incorporado ao OS (Leads).
+      { source: "/admin/crm", destination: "/os/leads", permanent: false },
+      { source: "/admin/crm/importar", destination: "/os/leads/importar", permanent: false },
+      { source: "/admin/crm/etapas", destination: "/os/leads/etapas", permanent: false },
+      { source: "/admin/crm/leads", destination: "/os/leads/lista", permanent: false },
+      { source: "/admin/crm/leads/:id", destination: "/os/leads/:id", permanent: false },
+      { source: "/admin/crm/:path*", destination: "/os/leads", permanent: false },
     ];
   },
   async rewrites() {

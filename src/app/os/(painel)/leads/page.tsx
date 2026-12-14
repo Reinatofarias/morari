@@ -46,8 +46,9 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         description={`${leads.filter((l) => open.some((s) => s.id === l.stage_id) || !l.stage_id).length} em andamento`}
         actions={
           <>
-            <ButtonLink href="/admin/crm/importar">Importar planilha</ButtonLink>
-            <ButtonLink href="/admin/crm">CRM completo</ButtonLink>
+            <ButtonLink href={osHref(base, '/leads/importar')}>Importar planilha</ButtonLink>
+            <ButtonLink href={osHref(base, '/leads/lista')}>Todos os leads</ButtonLink>
+            <ButtonLink href={osHref(base, '/leads/etapas')}>Etapas</ButtonLink>
           </>
         }
       />
@@ -85,7 +86,9 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                       {items.length === 0 ? <li className="px-2 py-4 text-center text-xs text-muted">Vazio</li> : null}
                       {items.map((lead) => (
                         <li key={lead.id} className="rounded-lg border border-surface-soft bg-background/40 p-3">
-                          <p className="text-sm font-medium text-ice">{lead.name}</p>
+                          <a href={osHref(base, `/leads/${lead.id}`)} className="text-sm font-medium text-ice hover:text-gold">
+                            {lead.name}
+                          </a>
                           <p className="mt-0.5 text-xs text-muted-light">
                             {phoneLabel(lead.phone)} · {SOURCE[lead.source ?? ''] ?? lead.source ?? 'Sem origem'}
                           </p>

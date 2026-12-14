@@ -29,7 +29,7 @@ function csvEscape(value: unknown) {
   return /[";\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
-export function CrmLeadsTable() {
+export function CrmLeadsTable({ base }: { base: '' | '/os' }) {
   const { leads, setLeads, stages, loading, error, reload } = useCrmLeads();
   const [query, setQuery] = React.useState('');
   const [stageFilter, setStageFilter] = React.useState('');
@@ -152,7 +152,7 @@ export function CrmLeadsTable() {
   if (error) return <ErrorState message={error} onRetry={reload} />;
 
   const header = (key: SortKey, label: string) => (
-    <button onClick={() => toggleSort(key)} className="font-semibold hover:text-white">
+    <button onClick={() => toggleSort(key)} className="font-semibold hover:text-ice">
       {label}
       {sort.key === key ? (sort.dir === 1 ? ' ↑' : ' ↓') : ''}
     </button>
@@ -162,7 +162,7 @@ export function CrmLeadsTable() {
     <div className="space-y-5">
       <div className="flex flex-col xl:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             className={`${inputClass} pl-9`}
             placeholder="Buscar por nome, e-mail, empresa, telefone..."
@@ -207,8 +207,8 @@ export function CrmLeadsTable() {
       </div>
 
       {selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
-          <span className="font-semibold text-amber-200">{selected.size} selecionado(s)</span>
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-gold/30 bg-gold/10 p-3 text-sm">
+          <span className="font-semibold text-gold">{selected.size} selecionado(s)</span>
           <div className="flex items-center gap-2">
             <select className={`${inputClass} w-44 py-1.5`} value={bulkStage} onChange={(event) => setBulkStage(event.target.value)}>
               <option value="">Mover para...</option>
@@ -234,16 +234,16 @@ export function CrmLeadsTable() {
             <Trash2 className="w-4 h-4" />
             Excluir
           </button>
-          <button onClick={() => setSelected(new Set())} className="text-xs text-slate-400 hover:text-white ml-auto">
+          <button onClick={() => setSelected(new Set())} className="text-xs text-muted-light hover:text-ice ml-auto">
             Limpar seleção
           </button>
         </div>
       )}
-      {message && <p className="text-sm text-slate-300">{message}</p>}
+      {message && <p className="text-sm text-muted-light">{message}</p>}
 
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/50 overflow-x-auto">
+      <div className="rounded-2xl border border-surface-soft bg-surface/50 overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="text-[11px] uppercase tracking-wider text-slate-400 bg-slate-900">
+          <thead className="text-[11px] uppercase tracking-wider text-muted-light bg-surface">
             <tr>
               <th className="p-3 w-10 text-left">
                 <input
@@ -253,7 +253,7 @@ export function CrmLeadsTable() {
                     setSelected(allFilteredSelected ? new Set() : new Set(filtered.map((lead) => lead.id)))
                   }
                   title="Selecionar todos os filtrados"
-                  className="accent-amber-500"
+                  className="accent-gold"
                 />
               </th>
               <th className="p-3 text-left">{header('name', 'Lead')}</th>
@@ -265,47 +265,47 @@ export function CrmLeadsTable() {
               <th className="p-3 text-left">{header('created_at', 'Criado')}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800">
+          <tbody className="divide-y divide-surface-soft">
             {pageItems.map((lead) => (
-              <tr key={lead.id} className="hover:bg-slate-900/80">
+              <tr key={lead.id} className="hover:bg-surface">
                 <td className="p-3">
-                  <input type="checkbox" checked={selected.has(lead.id)} onChange={() => toggle(lead.id)} className="accent-amber-500" />
+                  <input type="checkbox" checked={selected.has(lead.id)} onChange={() => toggle(lead.id)} className="accent-gold" />
                 </td>
                 <td className="p-3">
-                  <Link href={`/admin/crm/leads/${lead.id}`} className="font-semibold text-white hover:text-amber-400">
+                  <Link href={`${base}/leads/${lead.id}`} className="font-semibold text-ice hover:text-gold">
                     {lead.name}
                   </Link>
-                  <p className="text-xs text-slate-500">{[lead.job_title, lead.company].filter(Boolean).join(' · ')}</p>
+                  <p className="text-xs text-muted">{[lead.job_title, lead.company].filter(Boolean).join(' · ')}</p>
                   {lead.tags.length > 0 && (
                     <div className="mt-1 flex flex-wrap gap-1">
                       {lead.tags.map((tag) => (
-                        <span key={tag} className="px-1.5 py-0.5 rounded-md bg-slate-800 text-[10px] text-slate-300">
+                        <span key={tag} className="px-1.5 py-0.5 rounded-md bg-surface-soft text-[10px] text-muted-light">
                           {tag}
                         </span>
                       ))}
                     </div>
                   )}
                 </td>
-                <td className="p-3 text-xs text-slate-300">
+                <td className="p-3 text-xs text-muted-light">
                   <p>{formatPhone(lead.phone)}</p>
-                  <p className="text-slate-500">{lead.email}</p>
+                  <p className="text-muted">{lead.email}</p>
                 </td>
                 <td className="p-3">
                   <StageBadge stage={stageById.get(lead.stage_id ?? '')} />
                 </td>
-                <td className="p-3 text-xs text-slate-400">{lead.source}</td>
-                <td className={`p-3 text-xs ${isOverdue(lead.next_action_at) ? 'text-rose-300' : 'text-slate-300'}`}>
+                <td className="p-3 text-xs text-muted-light">{lead.source}</td>
+                <td className={`p-3 text-xs ${isOverdue(lead.next_action_at) ? 'text-rose-300' : 'text-muted-light'}`}>
                   {lead.next_action}
-                  {lead.next_action_at && <p className="text-slate-500">{formatDate(lead.next_action_at, true)}</p>}
+                  {lead.next_action_at && <p className="text-muted">{formatDate(lead.next_action_at, true)}</p>}
                 </td>
-                <td className="p-3 text-right text-xs text-amber-300">{lead.value ? formatMoney(lead.value) : ''}</td>
-                <td className="p-3 text-xs text-slate-500">{formatDate(lead.created_at)}</td>
+                <td className="p-3 text-right text-xs text-gold">{lead.value ? formatMoney(lead.value) : ''}</td>
+                <td className="p-3 text-xs text-muted">{formatDate(lead.created_at)}</td>
               </tr>
             ))}
             {pageItems.length === 0 && (
               <tr>
-                <td colSpan={8} className="p-10 text-center text-slate-500">
-                  Nenhum lead encontrado. <Link href="/admin/crm/importar" className="text-amber-400 hover:underline">Importe uma lista</Link> ou crie um novo.
+                <td colSpan={8} className="p-10 text-center text-muted">
+                  Nenhum lead encontrado. <Link href={`${base}/leads/importar`} className="text-gold hover:underline">Importe uma lista</Link> ou crie um novo.
                 </td>
               </tr>
             )}
@@ -313,7 +313,7 @@ export function CrmLeadsTable() {
         </table>
       </div>
 
-      <div className="flex items-center justify-between text-xs text-slate-400">
+      <div className="flex items-center justify-between text-xs text-muted-light">
         <span>
           {filtered.length} lead(s) {filtered.length !== leads.length && `de ${leads.length}`}
         </span>

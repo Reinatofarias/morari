@@ -18,11 +18,11 @@ export async function crmFetch<T>(url: string, init?: RequestInit): Promise<T> {
 
 // Classes fixas para o Tailwind encontrar no build.
 export const STAGE_COLORS: Record<string, { dot: string; badge: string; border: string; label: string }> = {
-  slate: { dot: 'bg-slate-400', badge: 'bg-slate-500/10 text-slate-300 border-slate-500/30', border: 'border-t-slate-400', label: 'Cinza' },
+  slate: { dot: 'bg-muted', badge: 'bg-muted/10 text-muted-light border-muted/30', border: 'border-t-slate-400', label: 'Cinza' },
   sky: { dot: 'bg-sky-400', badge: 'bg-sky-500/10 text-sky-300 border-sky-500/30', border: 'border-t-sky-400', label: 'Azul claro' },
   blue: { dot: 'bg-blue-500', badge: 'bg-blue-500/10 text-blue-300 border-blue-500/30', border: 'border-t-blue-500', label: 'Azul' },
   violet: { dot: 'bg-violet-400', badge: 'bg-violet-500/10 text-violet-300 border-violet-500/30', border: 'border-t-violet-400', label: 'Violeta' },
-  amber: { dot: 'bg-amber-400', badge: 'bg-amber-500/10 text-amber-300 border-amber-500/30', border: 'border-t-amber-400', label: 'Âmbar' },
+  amber: { dot: 'bg-amber-400', badge: 'bg-amber-400/10 text-amber-300 border-amber-400/30', border: 'border-t-amber-400', label: 'Âmbar' },
   orange: { dot: 'bg-orange-400', badge: 'bg-orange-500/10 text-orange-300 border-orange-500/30', border: 'border-t-orange-400', label: 'Laranja' },
   pink: { dot: 'bg-pink-400', badge: 'bg-pink-500/10 text-pink-300 border-pink-500/30', border: 'border-t-pink-400', label: 'Rosa' },
   teal: { dot: 'bg-teal-400', badge: 'bg-teal-500/10 text-teal-300 border-teal-500/30', border: 'border-t-teal-400', label: 'Verde-água' },
@@ -35,7 +35,7 @@ export function stageColor(color: string | undefined) {
 }
 
 export function StageBadge({ stage }: { stage: CrmStage | undefined }) {
-  if (!stage) return <span className="text-xs text-slate-500">Sem etapa</span>;
+  if (!stage) return <span className="text-xs text-muted">Sem etapa</span>;
   const color = stageColor(stage.color);
   return (
     <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-semibold ${color.badge}`}>
@@ -119,18 +119,18 @@ export function leadMatches(lead: CrmLead, query: string) {
 }
 
 export const inputClass =
-  'w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all';
+  'w-full px-3 py-2 bg-background border border-surface-soft rounded-xl text-sm text-ice placeholder:text-muted focus:outline-none focus:border-gold focus:ring-2 focus:ring-gold/20 transition-all';
 
 export const buttonPrimary =
-  'inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-semibold transition-all disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gold hover:bg-gold/90 text-background text-sm font-semibold transition-all disabled:opacity-50';
 
 export const buttonGhost =
-  'inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 text-sm font-medium transition-all disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-surface border border-surface-soft text-muted-light hover:text-ice hover:border-muted/40 text-sm font-medium transition-all disabled:opacity-50';
 
 export function Field({ label, children, className = '' }: { label: string; children: React.ReactNode; className?: string }) {
   return (
     <label className={`block ${className}`}>
-      <span className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">{label}</span>
+      <span className="block text-[11px] font-semibold text-muted-light uppercase tracking-wider mb-1.5">{label}</span>
       {children}
     </label>
   );
@@ -144,14 +144,14 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/80 backdrop-blur-sm p-4 sm:p-10" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-background/80 backdrop-blur-sm p-4 sm:p-10" onMouseDown={onClose}>
       <div
-        className="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl"
+        className="w-full max-w-2xl bg-surface border border-surface-soft rounded-xl shadow-2xl"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800">
-          <h3 className="text-base font-bold text-white">{title}</h3>
-          <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800" aria-label="Fechar">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-surface-soft">
+          <h3 className="text-base font-bold text-ice">{title}</h3>
+          <button onClick={onClose} className="p-1.5 rounded-lg text-muted-light hover:text-ice hover:bg-surface-soft" aria-label="Fechar">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -163,8 +163,8 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 
 export function LoadingState({ label = 'Carregando...' }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-20 text-sm text-slate-400">
-      <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+    <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-light">
+      <Loader2 className="w-4 h-4 animate-spin text-gold" />
       {label}
     </div>
   );

@@ -52,7 +52,7 @@ const ACTIVITY_ICONS: Record<CrmActivityType, React.ComponentType<{ className?: 
   sistema: Info,
 };
 
-export function CrmLeadDetail({ id }: { id: string }) {
+export function CrmLeadDetail({ id, base }: { id: string; base: '' | '/os' }) {
   const router = useRouter();
   const [lead, setLead] = React.useState<CrmLead | null>(null);
   const [stages, setStages] = React.useState<CrmStage[]>([]);
@@ -136,7 +136,7 @@ export function CrmLeadDetail({ id }: { id: string }) {
     if (!lead || !window.confirm(`Excluir ${lead.name}? O histórico também será apagado.`)) return;
     try {
       await crmFetch(`/api/admin/crm/leads/${id}`, { method: 'DELETE' });
-      router.push('/admin/crm/leads');
+      router.push(`${base}/leads/lista`);
     } catch (err) {
       setSaveMessage(err instanceof Error ? err.message : 'Erro ao excluir.');
     }
@@ -152,12 +152,12 @@ export function CrmLeadDetail({ id }: { id: string }) {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <Link href="/admin/crm" className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-white">
+          <Link href={`${base}/leads`} className="inline-flex items-center gap-1 text-xs text-muted-light hover:text-ice">
             <ArrowLeft className="w-3.5 h-3.5" />
             Voltar ao funil
           </Link>
-          <h2 className="mt-2 text-2xl font-bold text-white">{lead.name}</h2>
-          <p className="text-sm text-slate-400">
+          <h2 className="mt-2 text-2xl font-bold text-ice">{lead.name}</h2>
+          <p className="text-sm text-muted-light">
             {[lead.job_title, lead.company, lead.city].filter(Boolean).join(' · ') || 'Sem empresa'} · criado em{' '}
             {formatDate(lead.created_at)} · {daysSince(lead.stage_changed_at)}d na etapa atual
           </p>
@@ -188,7 +188,7 @@ export function CrmLeadDetail({ id }: { id: string }) {
       </div>
 
       {/* Barra de etapas, estilo Pipedrive: clique para mover o lead */}
-      <div className="flex overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/50 p-1.5 gap-1">
+      <div className="flex overflow-x-auto rounded-2xl border border-surface-soft bg-surface/50 p-1.5 gap-1">
         {stages.map((stage, index) => {
           const active = stage.id === lead.stage_id;
           const passed = currentIndex >= 0 && index < currentIndex && stage.kind === 'open';
@@ -199,13 +199,13 @@ export function CrmLeadDetail({ id }: { id: string }) {
               onClick={() => changeStage(stage.id)}
               className={`flex-1 min-w-32 px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
                 active
-                  ? 'bg-amber-500 text-slate-950'
+                  ? 'bg-gold text-background'
                   : passed
-                    ? 'bg-slate-800 text-slate-200 hover:bg-slate-700'
-                    : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                    ? 'bg-surface-soft text-ice hover:bg-surface-soft'
+                    : 'text-muted-light hover:bg-surface-soft hover:text-ice'
               }`}
             >
-              <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-slate-950' : color.dot}`} />
+              <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-background' : color.dot}`} />
               {stage.name}
             </button>
           );
@@ -216,11 +216,11 @@ export function CrmLeadDetail({ id }: { id: string }) {
       )}
 
       <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
-        <form onSubmit={save} className="xl:col-span-3 rounded-3xl border border-slate-800 bg-slate-900/60 p-6 space-y-5">
-          <h3 className="text-sm font-bold text-white uppercase tracking-wider">Dados do lead</h3>
+        <form onSubmit={save} className="xl:col-span-3 rounded-xl border border-surface-soft bg-surface/60 p-6 space-y-5">
+          <h3 className="text-sm font-bold text-ice uppercase tracking-wider">Dados do lead</h3>
           <LeadFormFields values={form} onChange={setForm} stages={stages} />
           <div className="flex items-center justify-end gap-3">
-            {saveMessage && <span className="text-xs text-slate-400">{saveMessage}</span>}
+            {saveMessage && <span className="text-xs text-muted-light">{saveMessage}</span>}
             <button type="submit" disabled={saving} className={buttonPrimary}>
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               Salvar
@@ -265,7 +265,7 @@ function ActivityComposer({ leadId, onCreated }: { leadId: string; onCreated: ()
   };
 
   return (
-    <form onSubmit={submit} className="rounded-3xl border border-slate-800 bg-slate-900/60 p-5 space-y-3">
+    <form onSubmit={submit} className="rounded-xl border border-surface-soft bg-surface/60 p-5 space-y-3">
       <div className="flex flex-wrap gap-1">
         {CRM_ACTIVITY_TYPES.map((item) => {
           const Icon = ACTIVITY_ICONS[item.value];
@@ -275,7 +275,7 @@ function ActivityComposer({ leadId, onCreated }: { leadId: string; onCreated: ()
               type="button"
               onClick={() => setType(item.value)}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                type === item.value ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                type === item.value ? 'bg-gold text-background' : 'text-muted-light hover:bg-surface-soft hover:text-ice'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -334,9 +334,9 @@ function ActivityTimeline({
   };
 
   return (
-    <div className="rounded-3xl border border-slate-800 bg-slate-900/60 p-5">
-      <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-4">Histórico</h3>
-      {activities.length === 0 && <p className="text-sm text-slate-500">Nenhuma atividade registrada ainda.</p>}
+    <div className="rounded-xl border border-surface-soft bg-surface/60 p-5">
+      <h3 className="text-sm font-bold text-ice uppercase tracking-wider mb-4">Histórico</h3>
+      {activities.length === 0 && <p className="text-sm text-muted">Nenhuma atividade registrada ainda.</p>}
       <ol className="space-y-3">
         {activities.map((activity) => {
           const Icon = ACTIVITY_ICONS[activity.type] ?? Info;
@@ -344,21 +344,21 @@ function ActivityTimeline({
           const isTask = activity.type === 'tarefa';
           return (
             <li key={activity.id} className="group flex gap-3">
-              <div className="mt-0.5 p-1.5 h-fit rounded-lg bg-slate-800 text-slate-300">
+              <div className="mt-0.5 p-1.5 h-fit rounded-lg bg-surface-soft text-muted-light">
                 <Icon className="w-3.5 h-3.5" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-start gap-2">
                   {isTask && (
-                    <button onClick={() => toggleDone(activity)} className="mt-0.5 text-amber-400" title="Marcar como feita">
+                    <button onClick={() => toggleDone(activity)} className="mt-0.5 text-gold" title="Marcar como feita">
                       {activity.done ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
                     </button>
                   )}
-                  <p className={`text-sm whitespace-pre-wrap ${activity.done && isTask ? 'line-through text-slate-500' : 'text-slate-200'}`}>
+                  <p className={`text-sm whitespace-pre-wrap ${activity.done && isTask ? 'line-through text-muted' : 'text-ice'}`}>
                     {activity.content}
                   </p>
                 </div>
-                <p className="mt-1 text-[11px] text-slate-500">
+                <p className="mt-1 text-[11px] text-muted">
                   {label && `${label} · `}
                   {formatDate(activity.created_at, true)}
                   {activity.due_at && (
@@ -371,7 +371,7 @@ function ActivityTimeline({
               {activity.type !== 'sistema' && activity.type !== 'etapa' && (
                 <button
                   onClick={() => remove(activity)}
-                  className="opacity-0 group-hover:opacity-100 p-1 h-fit rounded-md text-slate-500 hover:text-rose-300"
+                  className="opacity-0 group-hover:opacity-100 p-1 h-fit rounded-md text-muted hover:text-rose-300"
                   title="Apagar"
                 >
                   <X className="w-3.5 h-3.5" />

@@ -8,7 +8,7 @@ import { ErrorState, LoadingState, STAGE_COLORS, buttonGhost, buttonPrimary, crm
 
 type DraftStage = Pick<CrmStage, 'name' | 'color' | 'kind'> & { id?: string; key: string };
 
-export function CrmStagesEditor() {
+export function CrmStagesEditor({ base }: { base: '' | '/os' }) {
   const [stages, setStages] = React.useState<DraftStage[]>([]);
   const [deleted, setDeleted] = React.useState<string[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -86,11 +86,11 @@ export function CrmStagesEditor() {
 
   return (
     <div className="max-w-3xl space-y-5">
-      <Link href="/admin/crm" className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-white">
+      <Link href={`${base}/leads`} className="inline-flex items-center gap-1 text-xs text-muted-light hover:text-ice">
         <ArrowLeft className="w-3.5 h-3.5" />
         Voltar ao funil
       </Link>
-      <p className="text-sm text-slate-400">
+      <p className="text-sm text-muted-light">
         Organize as fases do seu processo comercial. Marque como <strong className="text-emerald-300">Ganho</strong> a etapa de
         cliente fechado e como <strong className="text-rose-300">Perdido</strong> a de quem desistiu, para os números do painel
         ficarem certos.
@@ -98,7 +98,7 @@ export function CrmStagesEditor() {
 
       <div className="space-y-2">
         {stages.map((stage, index) => (
-          <div key={stage.key} className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/60 p-3">
+          <div key={stage.key} className="flex flex-wrap items-center gap-2 rounded-2xl border border-surface-soft bg-surface/60 p-3">
             <span className={`w-2.5 h-2.5 rounded-full ${stageColor(stage.color).dot}`} />
             <input
               className={`${inputClass} flex-1 min-w-40`}
@@ -122,18 +122,18 @@ export function CrmStagesEditor() {
               <option value="lost">Perdido</option>
             </select>
             <div className="flex">
-              <button onClick={() => move(index, -1)} disabled={index === 0} className="p-2 text-slate-400 hover:text-white disabled:opacity-30" title="Subir">
+              <button onClick={() => move(index, -1)} disabled={index === 0} className="p-2 text-muted-light hover:text-ice disabled:opacity-30" title="Subir">
                 <ArrowUp className="w-4 h-4" />
               </button>
               <button
                 onClick={() => move(index, 1)}
                 disabled={index === stages.length - 1}
-                className="p-2 text-slate-400 hover:text-white disabled:opacity-30"
+                className="p-2 text-muted-light hover:text-ice disabled:opacity-30"
                 title="Descer"
               >
                 <ArrowDown className="w-4 h-4" />
               </button>
-              <button onClick={() => remove(stage)} disabled={stages.length <= 1} className="p-2 text-slate-400 hover:text-rose-300 disabled:opacity-30" title="Remover">
+              <button onClick={() => remove(stage)} disabled={stages.length <= 1} className="p-2 text-muted-light hover:text-rose-300 disabled:opacity-30" title="Remover">
                 <Trash2 className="w-4 h-4" />
               </button>
             </div>
@@ -147,7 +147,7 @@ export function CrmStagesEditor() {
           Adicionar etapa
         </button>
         <div className="flex items-center gap-3">
-          {message && <span className="text-xs text-slate-400">{message}</span>}
+          {message && <span className="text-xs text-muted-light">{message}</span>}
           <button onClick={save} disabled={saving} className={buttonPrimary}>
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Salvar funil

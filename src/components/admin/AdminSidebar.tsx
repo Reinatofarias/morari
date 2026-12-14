@@ -28,10 +28,10 @@ type AdminMenuItem = {
 };
 
 const crmItems: AdminMenuItem[] = [
-  { name: 'Funil de Vendas', href: '/admin/crm', icon: KanbanSquare, badge: 'CRM' },
-  { name: 'Prospecção', href: '/admin/crm/prospeccao', icon: Crosshair },
-  { name: 'Leads', href: '/admin/crm/leads', icon: Users },
-  { name: 'Importar Lista', href: '/admin/crm/importar', icon: FileSpreadsheet },
+  { name: 'Funil de Vendas', href: '/os/leads', icon: KanbanSquare, badge: 'CRM' },
+  { name: 'Prospecção', href: '/os/leads?aba=metricas', icon: Crosshair },
+  { name: 'Leads', href: '/os/leads/lista', icon: Users },
+  { name: 'Importar Lista', href: '/os/leads/importar', icon: FileSpreadsheet },
 ];
 
 const menuItems: AdminMenuItem[] = [
@@ -119,7 +119,7 @@ export function AdminSidebar({ adminEmail }: { adminEmail: string }) {
         {crmItems.map((item) =>
           renderItem(
             item,
-            item.href === '/admin/crm' ? pathname === item.href : pathname.startsWith(item.href)
+            item.href === '/os/leads' ? pathname === item.href : pathname.startsWith(item.href)
           )
         )}
       </nav>
