@@ -55,7 +55,17 @@ export default async function PacientePage({
       <PageTitle
         title={patient.name}
         description={`${phoneLabel(patient.whatsapp)} · ${patient.modality === 'online' ? 'Online' : 'Presencial'}${patient.started_on ? ` · desde ${patient.started_on.split('-').reverse().join('/')}` : ''}`}
-        actions={<span className="rounded-full border border-surface-soft px-3 py-1 text-xs uppercase tracking-wider text-muted-light">{patient.status}</span>}
+        actions={
+          <>
+            <span className="rounded-full border border-surface-soft px-3 py-1 text-xs uppercase tracking-wider text-muted-light">{patient.status}</span>
+            <Link
+              href={osHref(base, `/pacientes/${patient.id}/prontuario`)}
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-gold px-3.5 text-sm font-medium text-background os-shadow hover:bg-gold-soft"
+            >
+              Prontuário
+            </Link>
+          </>
+        }
       />
       <Flash ok={sp.ok} erro={sp.erro} />
 

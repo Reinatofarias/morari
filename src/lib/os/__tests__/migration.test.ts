@@ -167,4 +167,28 @@ describe('migração do OS', () => {
     await expect(db.query(`insert into os_asaas_events (event_id, event, kind, summary) values ('evt_2', 'X', 'nada', 'ok')`)).rejects.toThrow();
     await db.query(`update os_invoices set nf_status = 'AUTHORIZED', nf_pdf_url = 'https://x' where asaas_payment_id = 'pay_1'`);
   });
+
+  it('fase 4: prontuário cifrado, consentimentos e registro de acessos só de inclusão (roda duas vezes)', async () => {
+    const sql = readFileSync(join(process.cwd(), 'supabase/migrations/20261215120000_os_clinical.sql'), 'utf8');
+    await db.exec(sql);
+    await db.exec(sql);
+    const p = await db.query<{ id: string }>(`insert into os_patients (name) values ('Paciente Teste') returning id`);
+    const pid = p.rows[0].id;
+    await db.query(`insert into os_clinical_consents (patient_id, kind, granted) values ($1, 'processamento_ia', true)`, [pid]);
+    await expect(db.query(`insert into os_clinical_consents (patient_id, kind, granted) values ($1, 'marketing', true)`, [pid])).rejects.toThrow();
+    const r = await db.query<{ keep_until: string; status: string }>(
+      `insert into os_clinical_records (patient_id, kind, content_enc) values ($1, 'nota', 'v1:a:b:c') returning keep_until::text, status`,
+      [pid],
+    );
+    expect(r.rows[0].status).toBe('rascunho');
+    expect(Number(r.rows[0].keep_until.slice(0, 4)) - new Date().getFullYear()).toBe(5);
+    await expect(db.query(`insert into os_clinical_records (patient_id, kind, content_enc, status) values ($1, 'nota', 'x', 'aprovado')`, [pid])).rejects.toThrow();
+    // Paciente com prontuário não pode ser apagado em cascata
+    await expect(db.query(`delete from os_patients where id = $1`, [pid])).rejects.toThrow();
+    await db.query(`insert into os_clinical_access (patient_id, action) values ($1, 'ver_prontuario')`, [pid]);
+    await expect(db.query(`update os_clinical_access set action = 'x'`)).rejects.toThrow();
+    await expect(db.query(`delete from os_clinical_access`)).rejects.toThrow();
+    await db.query(`insert into os_content_ideas (format, title) values ('reels', 'Ansiedade no trabalho')`);
+    await expect(db.query(`insert into os_content_ideas (format, title) values ('tiktok', 'x')`)).rejects.toThrow();
+  });
 });

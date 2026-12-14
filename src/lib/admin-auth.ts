@@ -93,3 +93,17 @@ export async function isAdminAuthenticated(): Promise<boolean> {
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   return verifySessionToken(token);
 }
+
+/** Confere só a senha (usada para destravar o prontuário com a sessão já aberta). */
+export function checkAdminPassword(password: unknown) {
+  const expected = getAdminPassword();
+  if (!expected || typeof password !== 'string') return false;
+  return safeEqual(password, expected);
+}
+
+/** Assinatura HMAC com o segredo da sessão, para outros cookies do painel. */
+export function signWithSessionSecret(payload: string, purpose: string): string | null {
+  const secret = getSessionSecret();
+  if (!secret) return null;
+  return sign(`${purpose}:${payload}`, secret);
+}

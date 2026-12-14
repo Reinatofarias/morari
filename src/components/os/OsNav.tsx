@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { CalendarDays, Lightbulb, LogOut, MessageCircle, Settings, Sun, Target, UsersRound, Wallet } from 'lucide-react';
+import { BookOpenCheck, CalendarDays, Lightbulb, LogOut, MessageCircle, Settings, Sun, Target, UsersRound, Wallet } from 'lucide-react';
 import { osHref } from '@/lib/os/config';
 import { ThemeToggle } from '@/components/os/ThemeToggle';
 
@@ -80,6 +80,16 @@ export function OsNav({ base, counts }: { base: Base; counts: Counts }) {
         </nav>
         <nav aria-label="Gestão" className="mt-6 flex flex-col gap-0.5">
           <p className="px-2.5 pb-1.5 text-[11px] font-medium text-muted">Gestão</p>
+          <Link
+            href={osHref(base, '/clinica')}
+            aria-current={isActive(pathname, base, '/clinica') ? 'page' : undefined}
+            className={`flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium transition-colors ${
+              isActive(pathname, base, '/clinica') ? 'bg-surface-soft/70 text-ice' : 'text-muted-light hover:bg-surface-soft/40 hover:text-ice'
+            }`}
+          >
+            <BookOpenCheck aria-hidden className={`h-4 w-4 ${isActive(pathname, base, '/clinica') ? 'text-gold' : ''}`} />
+            Clínica e conteúdo
+          </Link>
           <Link
             href={osHref(base, '/inovacao')}
             aria-current={isActive(pathname, base, '/inovacao') ? 'page' : undefined}
