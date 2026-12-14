@@ -138,4 +138,23 @@ describe('migração do OS', () => {
     const r = await db.query<{ meet_url: string }>(`select meet_url from os_calendar_busy where google_event_id = 'meet-1'`);
     expect(r.rows[0].meet_url).toContain('meet.google.com');
   });
+
+  it('fase 2: pacote, vencida e dados do Asaas (roda duas vezes)', async () => {
+    const sql = readFileSync(join(process.cwd(), 'supabase/migrations/20261215090000_os_asaas.sql'), 'utf8');
+    await db.exec(sql);
+    await db.exec(sql);
+    const p = await db.query<{ id: string }>(`insert into os_patients (name, cpf_cnpj) values ('Pacote', '12345678901') returning id`);
+    const id = p.rows[0].id;
+    await db.query(`insert into os_prices (patient_id, billing_mode, amount_cents, sessions_included, valid_from) values ($1, 'pacote', 100000, 4, '2027-01-01')`, [id]);
+    await expect(
+      db.query(`insert into os_prices (patient_id, billing_mode, amount_cents, valid_from) values ($1, 'pacote', 100000, '2027-02-01')`, [id]),
+    ).rejects.toThrow();
+    await db.query(
+      `insert into os_invoices (patient_id, competence, total_cents, breakdown, status, asaas_payment_id, billing_mode) values ($1, '2027-01-01', 100000, '{}', 'vencida', 'pay_1', 'pacote')`,
+      [id],
+    );
+    await expect(
+      db.query(`insert into os_invoices (patient_id, competence, total_cents, breakdown, asaas_payment_id) values ($1, '2027-02-01', 1, '{}', 'pay_1')`, [id]),
+    ).rejects.toThrow();
+  });
 });

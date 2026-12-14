@@ -63,7 +63,7 @@ export default async function PacientePage({
         <Stat label="Próxima sessão" value={dayLabel(stats.next)} hint={stats.next ? hourLabel(stats.next) : 'nenhuma marcada'} />
         <Stat label="Realizadas no mês" value={stats.thisMonth} hint={`${stats.lastMonth} no mês anterior`} />
         <Stat label="Realizadas no total" value={stats.total} hint={stats.first ? `desde ${dayLabel(stats.first)}` : 'nenhuma ainda'} />
-        <Stat label="Valor vigente" value={currentPrice ? formatCents(currentPrice.amount_cents) : '—'} hint={currentPrice ? (currentPrice.billing_mode === 'assinatura' ? 'assinatura mensal' : 'por sessão') : 'definir valor'} tone="gold" />
+        <Stat label="Valor vigente" value={currentPrice ? formatCents(currentPrice.amount_cents) : '—'} hint={currentPrice ? (currentPrice.billing_mode === 'assinatura' ? 'assinatura mensal' : currentPrice.billing_mode === 'pacote' ? `pacote de ${currentPrice.sessions_included} sessões` : 'por sessão') : 'definir valor'} tone="gold" />
       </div>
       <dl className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-surface-soft bg-surface-soft os-shadow sm:grid-cols-3 lg:grid-cols-6">
         {[
@@ -203,6 +203,7 @@ export default async function PacientePage({
                   <select name="billing_mode" defaultValue={currentPrice?.billing_mode ?? 'avulso'} className={inputClass}>
                     <option value="avulso">Por sessão</option>
                     <option value="assinatura">Assinatura</option>
+                    <option value="pacote">Pacote de sessões</option>
                   </select>
                 </label>
                 <label className="block space-y-1">
@@ -211,7 +212,7 @@ export default async function PacientePage({
                 </label>
                 <label className="block space-y-1">
                   <span className={labelClass}>Sessões no plano</span>
-                  <input name="included" type="number" min={0} placeholder="só assinatura" className={inputClass} />
+                  <input name="included" type="number" min={0} placeholder="assinatura ou pacote" className={inputClass} />
                 </label>
                 <label className="block space-y-1">
                   <span className={labelClass}>Excedente (R$)</span>
@@ -233,7 +234,7 @@ export default async function PacientePage({
               <ul className="mt-4 space-y-1 border-t border-surface-soft pt-3 text-xs text-muted-light">
                 {prices.map((p) => (
                   <li key={p.id}>
-                    {formatCents(p.amount_cents)} {p.billing_mode === 'assinatura' ? '/mês' : '/sessão'} · {p.valid_from.split('-').reverse().join('/')}
+                    {formatCents(p.amount_cents)} {p.billing_mode === 'assinatura' ? '/mês' : p.billing_mode === 'pacote' ? `/pacote de ${p.sessions_included} sessões` : '/sessão'} · {p.valid_from.split('-').reverse().join('/')}
                     {p.valid_to ? ` até ${p.valid_to.split('-').reverse().join('/')}` : ' em diante'}
                   </li>
                 ))}
@@ -255,6 +256,10 @@ export default async function PacientePage({
               <label className="block space-y-1">
                 <span className={labelClass}>E-mail</span>
                 <input name="email" type="email" defaultValue={patient.email ?? ''} className={inputClass} />
+              </label>
+              <label className="block space-y-1">
+                <span className={labelClass}>CPF ou CNPJ (para cobrança no Asaas)</span>
+                <input name="cpf_cnpj" inputMode="numeric" defaultValue={patient.cpf_cnpj ?? ''} placeholder="só números" className={inputClass} />
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block space-y-1">

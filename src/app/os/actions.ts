@@ -7,7 +7,9 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { bookSession, BookingError, createBlock, removeBlock, rescheduleSession, setSessionStatus } from '@/lib/os/booking';
 import { audit, getDb, loadSettings, toE164 } from '@/lib/os/db';
-import { parseMoneyToCents, computeInvoice } from '@/lib/os/finance';
+import { parseMoneyToCents, computeInvoice, type SessionForBilling } from '@/lib/os/finance';
+import { cancelInAsaas, emitInvoice, refreshInvoice } from '@/lib/os/billing';
+import { normalizeCpfCnpj } from '@/lib/os/asaas';
 import { ensureWatch, isGoogleConfigured, syncCalendar, watchedCalendarIds } from '@/lib/os/google';
 import { toPriceRules } from '@/lib/os/queries';
 import { plannedDates, type Frequency } from '@/lib/os/recurrence';
@@ -255,12 +257,15 @@ export async function actionCreatePatient(form: FormData) {
 export async function actionUpdatePatient(form: FormData) {
   await assertOsSession();
   const id = str(form, 'id');
+  const cpf = str(form, 'cpf_cnpj');
+  if (cpf && !normalizeCpfCnpj(cpf)) await back(`/pacientes/${id}`, 'CPF ou CNPJ inválido: use 11 ou 14 dígitos.', 'erro');
   const { error } = await getDb()
     .from('os_patients')
     .update({
       name: str(form, 'name'),
       whatsapp: toE164(str(form, 'whatsapp')),
       email: str(form, 'email') || null,
+      cpf_cnpj: normalizeCpfCnpj(str(form, 'cpf_cnpj')),
       status: str(form, 'status') || 'ativo',
       modality: str(form, 'modality') || 'online',
       started_on: str(form, 'started_on') || null,
@@ -299,6 +304,9 @@ export async function actionAddPrice(form: FormData) {
   const amount = parseMoneyToCents(str(form, 'amount'));
   const validFrom = str(form, 'valid_from');
   if (amount === null || !validFrom) await back(`/pacientes/${id}`, 'Informe o valor e a data de início.', 'erro');
+  if (str(form, 'billing_mode') === 'pacote' && !(Number(str(form, 'included')) > 0)) {
+    await back(`/pacientes/${id}`, 'No pacote, informe quantas sessões ele tem (campo "Sessões no plano").', 'erro');
+  }
   const db = getDb();
   // Fecha a vigência anterior no dia anterior
   await db.from('os_prices').update({ valid_to: addDaysToKey(validFrom, -1) }).eq('patient_id', id).is('valid_to', null).lt('valid_from', validFrom);
@@ -403,17 +411,14 @@ export async function actionApproveInvoice(form: FormData) {
   const tz = settings.timezone;
   const from = wallTimeToUtc(competence, '00:00', tz);
   const to = wallTimeToUtc(addDaysToKey(competence, 32).slice(0, 8) + '01', '00:00', tz);
-  const [{ data: sessions }, { data: prices }] = await Promise.all([
+  const [{ data: sessions }, { data: prices }, { data: past }] = await Promise.all([
     db.from('os_sessions').select('id, starts_at, status').eq('patient_id', patientId).gte('starts_at', from.toISOString()).lt('starts_at', to.toISOString()),
     db.from('os_prices').select('*').eq('patient_id', patientId),
+    db.from('os_sessions').select('id, starts_at, status').eq('patient_id', patientId).lt('starts_at', from.toISOString()).in('status', ['realizada', 'falta']),
   ]);
+  const toBilling = (s: { id: string; starts_at: string; status: SessionForBilling['status'] }) => ({ id: s.id, dateKey: dateKeyInZone(new Date(s.starts_at), tz), status: s.status });
   // Recalcula no servidor: nunca confia no total vindo do formulário
-  const preview = computeInvoice(
-    competence,
-    (sessions ?? []).map((s) => ({ id: s.id, dateKey: dateKeyInZone(new Date(s.starts_at), tz), status: s.status })),
-    toPriceRules(prices ?? []),
-    dateKeyInZone(new Date(), tz),
-  );
+  const preview = computeInvoice(competence, (sessions ?? []).map(toBilling), toPriceRules(prices ?? []), dateKeyInZone(new Date(), tz), (past ?? []).map(toBilling));
   if (preview.pendencies.length > 0 && form.get('force') !== 'on') {
     await back(`/financeiro?mes=${competence}`, `Resolva antes: ${preview.pendencies[0]}`, 'erro');
   }
@@ -421,6 +426,7 @@ export async function actionApproveInvoice(form: FormData) {
     patient_id: patientId,
     competence,
     total_cents: preview.totalCents,
+    billing_mode: preview.billingMode,
     breakdown: preview,
     supersedes_id: str(form, 'supersedes') || null,
   });
@@ -444,10 +450,47 @@ export async function actionInvoiceStatus(form: FormData) {
   }
   const link = str(form, 'payment_link');
   if (link) patch.payment_link = link;
+  if (status === 'cancelada') {
+    // Emitida no Asaas: remove lá antes, para o paciente não pagar uma cobrança que não vale mais
+    try {
+      if (await cancelInAsaas(id)) await audit('matheus', 'removeu_cobranca_asaas', 'cobranca', id);
+    } catch (error) {
+      await back(`/financeiro?mes=${competence}`, `Não cancelei: ${(error as Error).message}`, 'erro');
+    }
+  }
   await getDb().from('os_invoices').update(patch).eq('id', id);
   await audit('matheus', `cobranca_${status}`, 'cobranca', id);
   refresh();
   await back(`/financeiro?mes=${competence}`, status === 'cancelada' ? 'Cobrança cancelada. Gere a corrigida na mesma linha.' : 'Cobrança atualizada.');
+}
+
+export async function actionEmitInvoice(form: FormData) {
+  await assertOsSession();
+  const id = str(form, 'id');
+  const competence = str(form, 'competence');
+  if (form.get('confirm') !== 'on') await back(`/financeiro?mes=${competence}&emitir=${id}`, 'Confira a prévia e marque a confirmação para emitir.', 'erro');
+  let message = '';
+  try {
+    await emitInvoice(id, str(form, 'due_date'));
+  } catch (error) {
+    message = (error as Error).message;
+  }
+  refresh();
+  if (message) await back(`/financeiro?mes=${competence}&emitir=${id}`, `Não emiti: ${message}`, 'erro');
+  await back(`/financeiro?mes=${competence}`, 'Cobrança emitida no Asaas. O link de pagamento está na linha do paciente.');
+}
+
+export async function actionRefreshInvoice(form: FormData) {
+  await assertOsSession();
+  const competence = str(form, 'competence');
+  let message = '';
+  try {
+    message = (await refreshInvoice(str(form, 'id'))) ? 'Situação atualizada pelo Asaas.' : 'Nada mudou no Asaas.';
+  } catch (error) {
+    await back(`/financeiro?mes=${competence}`, (error as Error).message, 'erro');
+  }
+  refresh();
+  await back(`/financeiro?mes=${competence}`, message);
 }
 
 // ---------------------------------------------------------------- Configurações

@@ -234,7 +234,7 @@ export async function patientDetail(id: string) {
 
 export function toPriceRules(rows: Record<string, unknown>[]): PriceRule[] {
   return rows.map((r) => ({
-    billingMode: r.billing_mode as 'avulso' | 'assinatura',
+    billingMode: r.billing_mode as 'avulso' | 'assinatura' | 'pacote',
     amountCents: r.amount_cents as number,
     sessionsIncluded: (r.sessions_included as number | null) ?? null,
     extraSessionCents: (r.extra_session_cents as number | null) ?? null,
@@ -252,11 +252,13 @@ export async function financeMonth(competence: string, settings: OsSettings) {
   const from = wallTimeToUtc(competence, '00:00', tz);
   const nextMonth = addDaysToKey(competence, 32).slice(0, 8) + '01';
   const to = wallTimeToUtc(nextMonth, '00:00', tz);
-  const [{ data: patients }, { data: prices }, { data: sessions }, { data: invoices }] = await Promise.all([
-    db.from('os_patients').select('id, name, status').neq('status', 'encerrado').order('name'),
+  const [{ data: patients }, { data: prices }, { data: sessions }, { data: invoices }, { data: past }] = await Promise.all([
+    db.from('os_patients').select('*').neq('status', 'encerrado').order('name'),
     db.from('os_prices').select('*'),
     db.from('os_sessions').select('id, patient_id, starts_at, status').gte('starts_at', from.toISOString()).lt('starts_at', to.toISOString()),
     db.from('os_invoices').select('*').eq('competence', competence),
+    // Histórico só para o saldo de pacotes
+    db.from('os_sessions').select('id, patient_id, starts_at, status').lt('starts_at', from.toISOString()).in('status', ['realizada', 'falta']),
   ]);
   const todayKey = dateKeyInZone(new Date(), tz);
   return (patients ?? []).map((p) => {
@@ -264,7 +266,12 @@ export async function financeMonth(competence: string, settings: OsSettings) {
       .filter((s) => s.patient_id === p.id)
       .map((s) => ({ id: s.id, dateKey: dateKeyInZone(new Date(s.starts_at), tz), status: s.status }));
     const rules = toPriceRules((prices ?? []).filter((r) => r.patient_id === p.id));
-    const preview = computeInvoice(competence, mine, rules, todayKey);
+    const history: SessionForBilling[] = rules.some((r) => r.billingMode === 'pacote')
+      ? (past ?? [])
+          .filter((s) => s.patient_id === p.id)
+          .map((s) => ({ id: s.id, dateKey: dateKeyInZone(new Date(s.starts_at), tz), status: s.status }))
+      : [];
+    const preview = computeInvoice(competence, mine, rules, todayKey, history);
     const invoice = (invoices ?? []).find((i) => i.patient_id === p.id && i.status !== 'cancelada') ?? null;
     return { patient: p, preview, invoice };
   });

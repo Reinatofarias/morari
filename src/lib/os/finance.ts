@@ -1,7 +1,9 @@
 // Fechamento mensal. Função pura e auditável: devolve o total e a memória de cálculo.
 
+export type BillingMode = 'avulso' | 'assinatura' | 'pacote';
+
 export type PriceRule = {
-  billingMode: 'avulso' | 'assinatura';
+  billingMode: BillingMode;
   amountCents: number;
   sessionsIncluded: number | null;
   extraSessionCents: number | null;
@@ -20,8 +22,9 @@ export type InvoiceLine = { label: string; quantity: number; unitCents: number; 
 
 export type InvoicePreview = {
   competence: string;
-  billingMode: 'avulso' | 'assinatura' | null;
+  billingMode: BillingMode | null;
   lines: InvoiceLine[];
+  info?: string[]; // avisos sem valor (ex.: saldo do pacote)
   totalCents: number;
   counts: { realizadas: number; faltas: number; canceladas: number; pendentes: number };
   pendencies: string[]; // o que impede fechar com segurança
@@ -41,6 +44,8 @@ export function computeInvoice(
   sessions: SessionForBilling[],
   prices: PriceRule[],
   todayKey: string,
+  /** Sessões anteriores ao mês. Só o pacote precisa delas (saldo acumulado). */
+  history: SessionForBilling[] = [],
 ): InvoicePreview {
   const month = sessions.filter((s) => s.dateKey.slice(0, 7) === competence.slice(0, 7));
   const realizadas = month.filter((s) => s.status === 'realizada');
@@ -69,7 +74,23 @@ export function computeInvoice(
     };
   }
 
-  if (monthRule.billingMode === 'assinatura') {
+  const info: string[] = [];
+  if (monthRule.billingMode === 'pacote') {
+    const size = monthRule.sessionsIncluded ?? 0;
+    if (size <= 0) {
+      pendencies.push('O pacote está sem a quantidade de sessões cadastrada.');
+    } else {
+      const billable = (s: SessionForBilling) =>
+        s.dateKey >= monthRule.validFrom && (s.status === 'realizada' || (monthRule.chargeNoShow && s.status === 'falta'));
+      const usedBefore = history.filter((s) => s.dateKey < competence && billable(s)).length;
+      const usedNow = month.filter(billable).length;
+      const pkg = packageCharge(size, usedBefore, usedNow, monthRule.validFrom < competence);
+      if (pkg.toCharge > 0) {
+        lines.push({ label: `Pacote de ${size} sessões`, quantity: pkg.toCharge, unitCents: monthRule.amountCents, totalCents: pkg.toCharge * monthRule.amountCents });
+      }
+      info.push(`Pacote: ${usedNow} sessão(ões) usada(s) neste mês, saldo de ${pkg.balance} para os próximos.`);
+    }
+  } else if (monthRule.billingMode === 'assinatura') {
     lines.push({ label: 'Assinatura mensal', quantity: 1, unitCents: monthRule.amountCents, totalCents: monthRule.amountCents });
     const included = monthRule.sessionsIncluded ?? 0;
     const used = realizadas.length + (monthRule.chargeNoShow ? faltas.length : 0);
@@ -110,10 +131,22 @@ export function computeInvoice(
     competence,
     billingMode: monthRule.billingMode,
     lines,
+    ...(info.length ? { info } : {}),
     totalCents: lines.reduce((sum, l) => sum + l.totalCents, 0),
     counts: { realizadas: realizadas.length, faltas: faltas.length, canceladas: canceladas.length, pendentes: pendentes.length },
     pendencies,
   };
+}
+
+/**
+ * Pacote pré-pago de N sessões. O primeiro pacote é cobrado no mês em que começa;
+ * um novo pacote é cobrado no mês em que o uso passa do saldo.
+ */
+export function packageCharge(size: number, usedBefore: number, usedNow: number, startedBefore: boolean) {
+  const needed = (used: number) => Math.max(1, Math.ceil(used / size));
+  const before = startedBefore ? needed(usedBefore) : 0;
+  const through = needed(usedBefore + usedNow);
+  return { toCharge: through - before, balance: through * size - (usedBefore + usedNow) };
 }
 
 export function formatCents(cents: number): string {
@@ -127,4 +160,29 @@ export function parseMoneyToCents(input: string): number | null {
   const normalized = clean.includes(',') ? clean.replace(/\./g, '').replace(',', '.') : clean;
   const value = Number(normalized);
   return Number.isFinite(value) && value >= 0 ? Math.round(value * 100) : null;
+}
+
+export type InvoiceForSummary = { status: string; total_cents: number; billing_mode?: string | null; breakdown?: { billingMode?: string | null } | null };
+
+export type FinanceBucket = { faturado: number; recebido: number; pendente: number; vencido: number; quantidade: number };
+
+/** Painel do mês: faturado, recebido, pendente e inadimplência, no total e por forma de cobrança. */
+export function summarizeInvoices(invoices: InvoiceForSummary[]) {
+  const empty = (): FinanceBucket => ({ faturado: 0, recebido: 0, pendente: 0, vencido: 0, quantidade: 0 });
+  const total = empty();
+  const byMode = new Map<string, FinanceBucket>();
+  for (const inv of invoices) {
+    if (inv.status === 'cancelada') continue;
+    const mode = inv.billing_mode ?? inv.breakdown?.billingMode ?? 'avulso';
+    if (!byMode.has(mode)) byMode.set(mode, empty());
+    for (const b of [total, byMode.get(mode)!]) {
+      b.quantidade += 1;
+      b.faturado += inv.total_cents;
+      if (inv.status === 'paga') b.recebido += inv.total_cents;
+      else if (inv.status === 'vencida') b.vencido += inv.total_cents;
+      else b.pendente += inv.total_cents;
+    }
+  }
+  const delinquencyRate = total.faturado > 0 ? total.vencido / total.faturado : 0;
+  return { total, byMode, delinquencyRate };
 }

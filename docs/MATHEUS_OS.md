@@ -50,7 +50,8 @@ supabase/migrations/20261210090000_create_os_schema.sql
 3. **Cron a cada 5 minutos** chamando `GET /api/os/cron` com o cabeçalho `Authorization: Bearer <CRON_SECRET>`. Opções: Vercel Schedules, Cloudflare Cron Trigger, ou `pg_cron` + `pg_net` no Supabase. Ele sincroniza o Google, renova o aviso de mudanças, expira propostas e prepara lembretes.
 4. **Webhook do WhatsApp** no painel da Meta: URL `https://<domínio>/api/os/whatsapp/webhook`, token de verificação = `WHATSAPP_VERIFY_TOKEN`, assinar o campo `messages`.
 5. **Modelos da Meta** (categoria utilidade, pt_BR) com estes nomes: `lembrete_sessao`, `proposta_horarios`, `retomar_contato`. Textos em `src/lib/os/whatsapp.ts`.
-6. Em **Configurações**, preencher o WhatsApp pessoal do Matheus e revisar horários de atendimento.
+6. **Asaas (cobrança):** rodar `supabase/migrations/20261215090000_os_asaas.sql` no Supabase. Variáveis: `ASAAS_API_KEY` (o ambiente vem do prefixo: `$aact_hmlg_` = sandbox, `$aact_prod_` = produção; chave de produção só emite no deploy de produção) e `ASAAS_WEBHOOK_TOKEN` (texto aleatório de 32+ caracteres, sem espaços). No Asaas, em Integrações → Webhooks, criar um webhook de cobranças com URL `https://www.matheusmorari.com.br/api/os/asaas/webhook` e o mesmo token. Cadastrar o CPF de cada paciente na ficha.
+7. Em **Configurações**, preencher o WhatsApp pessoal do Matheus e revisar horários de atendimento.
 
 ## Testar localmente
 
@@ -69,5 +70,5 @@ npm run cf:build && npm run cf:preview   # mesmo build que vai para o Cloudflare
 | 1. Agenda sincronizada com o Google | Pronta no código; falta migração, cron e teste com a agenda real |
 | 2. Secretária pelo WhatsApp | Pronta no código, modo assistido; falta número na Cloud API e modelos aprovados |
 | 3. Pacientes, sessões, videochamada e leads | Pronta no código |
-| 4. Financeiro | Fechamento e acompanhamento prontos; cobrança automática (Pix/link) fica para depois |
+| 4. Financeiro | Fechamento, pacote de sessões, emissão no Asaas com prévia e confirmação, webhook e painel (faturado, recebido, a receber, inadimplência, por forma) |
 | 5. Copiloto clínico | Só estudo de viabilidade. Nada é gravado sem validação ética e jurídica (CFP, LGPD, consentimento) |
