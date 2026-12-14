@@ -5,7 +5,9 @@ import { WEEKDAY_NAMES } from '@/lib/os/format';
 import { isGoogleConfigured } from '@/lib/os/google';
 import { getSettingsSafe, syncStatus, workHoursSafe } from '@/lib/os/queries';
 import { requireOsSession } from '@/lib/os/server';
-import { isWhatsappConfigured } from '@/lib/os/whatsapp';
+import { WhatsappPanel } from '@/components/os/WhatsappPanel';
+import { isEvolutionConfigured } from '@/lib/os/evolution';
+import { isWhatsappConfigured, whatsappProvider } from '@/lib/os/whatsapp';
 
 export const metadata: Metadata = { title: 'Configurações' };
 
@@ -20,8 +22,8 @@ const MODES = [
   { value: 'desligado', label: 'Desligada', hint: 'Nada é respondido. As mensagens só chegam em Conversas.' },
 ];
 
-export default async function ConfiguracoesPage({ searchParams }: { searchParams: Promise<{ ok?: string; erro?: string }> }) {
-  await requireOsSession();
+export default async function ConfiguracoesPage({ searchParams }: { searchParams: Promise<{ ok?: string; erro?: string; whatsapp?: string }> }) {
+  const base = await requireOsSession();
   const sp = await searchParams;
   const settings = await getSettingsSafe();
   if (!settings) {
@@ -100,7 +102,11 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
           <Card title="Integrações">
             <ul className="space-y-3 text-sm">
               <Integration name="Google Agenda" ok={google} detail={google ? `${syncs.length} agenda(s) acompanhada(s)` : 'Conectar pela agenda antiga em /admin'} />
-              <Integration name="WhatsApp Cloud API" ok={whatsapp} detail={whatsapp ? 'Número conectado' : 'Faltam as variáveis WHATSAPP_* no servidor'} />
+              <Integration
+                name={whatsappProvider() === 'evolution' ? 'WhatsApp (Evolution, no PC do consultório)' : 'WhatsApp Cloud API'}
+                ok={whatsapp}
+                detail={whatsapp ? 'Configurado no servidor' : 'Faltam as variáveis EVOLUTION_* (ou WHATSAPP_*) no Vercel'}
+              />
               <Integration name="Instagram e LinkedIn" ok={false} detail="Registro manual em Leads → Prospecção" />
             </ul>
             {google ? (
@@ -111,6 +117,8 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
               </form>
             ) : null}
           </Card>
+
+          {isEvolutionConfigured() ? <WhatsappPanel base={base} connect={sp.whatsapp === 'conectar'} /> : null}
 
           <Card title="Mensagem de crise">
             <p className="whitespace-pre-wrap text-sm text-muted-light">{settings.crisisMessage}</p>

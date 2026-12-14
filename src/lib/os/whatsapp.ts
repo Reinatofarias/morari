@@ -1,10 +1,12 @@
-// WhatsApp Business Platform (Cloud API oficial da Meta).
+// WhatsApp: Cloud API oficial da Meta ou Evolution API (Docker no PC do consultório).
+// Com EVOLUTION_API_URL e EVOLUTION_API_KEY definidas, a Evolution tem prioridade.
 //
 // Regras do canal:
 // * Mensagem livre só dentro da janela de 24h aberta pela última mensagem do contato.
 // * Fora da janela, só modelo (template) aprovado pela Meta.
 // * Mensagens neutras: nada de conteúdo clínico.
 import { createHmac, timingSafeEqual } from 'crypto';
+import { evolutionSendText, isEvolutionConfigured } from './evolution';
 
 const GRAPH = 'https://graph.facebook.com/v21.0';
 
@@ -13,8 +15,20 @@ function env(name: string) {
   return v ? v : undefined;
 }
 
-export function isWhatsappConfigured(): boolean {
+export type WhatsappProvider = 'evolution' | 'meta';
+
+function isMetaConfigured(): boolean {
   return !!env('WHATSAPP_TOKEN') && !!env('WHATSAPP_PHONE_NUMBER_ID');
+}
+
+export function whatsappProvider(): WhatsappProvider | null {
+  if (isEvolutionConfigured()) return 'evolution';
+  if (isMetaConfigured()) return 'meta';
+  return null;
+}
+
+export function isWhatsappConfigured(): boolean {
+  return whatsappProvider() !== null;
 }
 
 export function verifyToken(): string | undefined {
@@ -32,11 +46,13 @@ export function isValidSignature(rawBody: string, signatureHeader: string | null
 
 /** Janela de 24h aberta? */
 export function isWindowOpen(lastInboundAt: string | null | undefined, now = new Date()): boolean {
+  // A Evolution não tem a regra das 24h da Meta: mensagem livre a qualquer momento
+  if (whatsappProvider() === 'evolution') return true;
   if (!lastInboundAt) return false;
   return now.getTime() - new Date(lastInboundAt).getTime() < 24 * 3600000 - 5 * 60000;
 }
 
-type SendResult = { ok: true; externalId: string } | { ok: false; error: string; retryable: boolean };
+export type SendResult = { ok: true; externalId: string } | { ok: false; error: string; retryable: boolean };
 
 async function send(payload: Record<string, unknown>): Promise<SendResult> {
   const token = env('WHATSAPP_TOKEN');
@@ -59,11 +75,18 @@ async function send(payload: Record<string, unknown>): Promise<SendResult> {
 }
 
 export function sendText(toE164: string, text: string): Promise<SendResult> {
+  if (whatsappProvider() === 'evolution') return evolutionSendText(toE164, text);
   return send({ to: toE164.replace('+', ''), type: 'text', text: { body: text, preview_url: false } });
 }
 
 /** Envia um modelo aprovado. Os parâmetros entram em ordem no corpo do modelo. */
 export function sendTemplate(toE164: string, name: string, params: string[], language = 'pt_BR'): Promise<SendResult> {
+  if (whatsappProvider() === 'evolution') {
+    // Sem modelos na Evolution: envia o mesmo texto já preenchido
+    const tpl = Object.values(TEMPLATES).find((t) => t.name === name);
+    if (!tpl) return Promise.resolve({ ok: false, error: `modelo_desconhecido_${name}`, retryable: false });
+    return evolutionSendText(toE164, fillTemplate(tpl.body, params));
+  }
   return send({
     to: toE164.replace('+', ''),
     type: 'template',
@@ -91,6 +114,11 @@ export const TEMPLATES = {
     body: 'Olá, {{1}}. Aqui é da equipe do Matheus Morari. Podemos continuar a conversa sobre o seu horário?',
   },
 } as const;
+
+/** Troca {{1}}, {{2}}... pelos parâmetros, em ordem. */
+export function fillTemplate(body: string, params: string[]): string {
+  return body.replace(/\{\{(\d+)\}\}/g, (m, n) => params[Number(n) - 1] ?? m);
+}
 
 /** Mensagem recebida, já extraída do payload do webhook. */
 export type InboundMessage = {
