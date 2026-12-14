@@ -132,9 +132,18 @@ export async function evolutionConnect(publicUrl: string): Promise<{ state: Evol
   }
   if (current.state === 'open') return { state: 'open' };
 
-  const qr = await evo<{ base64?: string; pairingCode?: string }>('GET', `/instance/connect/${encodeURIComponent(cfg.instance)}`);
-  if (!qr.ok) return { state: current.state, error: qr.error };
-  return { state: 'connecting', qr: qr.data?.base64, pairingCode: qr.data?.pairingCode };
+  // O QR code leva alguns segundos para ficar pronto depois de ligar a instância
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const qr = await evo<{ base64?: string; pairingCode?: string; instance?: { state?: string } }>(
+      'GET',
+      `/instance/connect/${encodeURIComponent(cfg.instance)}`,
+    );
+    if (!qr.ok) return { state: current.state, error: qr.error };
+    if (qr.data?.instance?.state === 'open') return { state: 'open' };
+    if (qr.data?.base64) return { state: 'connecting', qr: qr.data.base64, pairingCode: qr.data.pairingCode };
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  return { state: 'connecting', error: 'qr_ainda_nao_ficou_pronto' };
 }
 
 export async function evolutionLogout(): Promise<{ ok: boolean; error?: string }> {

@@ -14,6 +14,7 @@ const LABEL: Record<EvolutionState, string> = {
 
 const ERRORS: Record<string, string> = {
   computador_do_whatsapp_nao_respondeu: 'O computador do consultório não respondeu. Confira se ele está ligado e se o Docker está aberto.',
+  qr_ainda_nao_ficou_pronto: 'O QR code ainda está sendo gerado. Clique em Conectar WhatsApp de novo em alguns segundos.',
   falta_EVOLUTION_WEBHOOK_SECRET: 'Falta a variável EVOLUTION_WEBHOOK_SECRET no Vercel.',
 };
 
