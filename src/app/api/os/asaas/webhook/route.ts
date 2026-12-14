@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { sendPush } from '@/lib/os/push';
 import { describeAsaasEvent, invoiceStatusFromEvent, safeEqual } from '@/lib/os/asaas';
 import { applyAsaasPayment } from '@/lib/os/billing';
 import { createTask, getDb } from '@/lib/os/db';
@@ -58,6 +59,9 @@ export async function POST(request: Request) {
     if (info.kind === 'cobranca' && invoice) {
       const deleted = event === 'PAYMENT_DELETED' || Boolean(body.payment?.deleted);
       await applyAsaasPayment(invoice, { incoming: invoiceStatusFromEvent(event, body.payment?.status), asaasStatus: body.payment?.status ?? event, deleted }, `webhook:${event}`);
+      if (event === 'PAYMENT_RECEIVED' || event === 'PAYMENT_CONFIRMED') {
+        await sendPush('financeiro', { title: 'Pagamento recebido', body: 'Toque para abrir o Financeiro.', url: '/os/financeiro', tag: 'financeiro' }, { dedupeKey: `pago:${invoice.id}` });
+      }
     }
     if (info.kind === 'nota_fiscal' && invoice) {
       const nf = body.invoice ?? {};

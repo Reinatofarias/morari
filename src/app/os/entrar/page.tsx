@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
@@ -18,7 +19,7 @@ export default async function OsLoginPage() {
         <ThemeToggle compact />
       </div>
       <div className="w-full max-w-sm rounded-2xl border border-surface-soft bg-surface p-7 os-shadow-lg">
-        <span aria-hidden className="grid h-9 w-9 place-items-center rounded-lg bg-gold font-mono text-sm font-semibold text-background">M</span>
+        <Image src="/os/logo-mark.png" alt="" aria-hidden width={36} height={36} className="h-9 w-9 shrink-0 object-contain" priority />
         <h1 className="mt-5 text-xl font-semibold tracking-tight text-ice">Entrar no Matheus OS</h1>
         <p className="mt-1 text-sm text-muted-light">Use o mesmo e-mail e senha do painel.</p>
         <LoginForm home={osHref(base, '/')} />

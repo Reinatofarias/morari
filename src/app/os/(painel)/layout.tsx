@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { BookOpenCheck, Lightbulb, Settings } from 'lucide-react';
 import { requireOsSession } from '@/lib/os/server';
@@ -33,7 +34,7 @@ export default async function OsPainelLayout({ children }: { children: React.Rea
         {/* Celular: cabeçalho com o acesso às configurações */}
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-surface-soft bg-background/90 px-4 py-3 backdrop-blur md:hidden">
           <span className="flex items-center gap-2">
-            <span aria-hidden className="grid h-6 w-6 place-items-center rounded-md bg-gold font-mono text-[11px] font-semibold text-background">M</span>
+            <Image src="/os/logo-mark.png" alt="" aria-hidden width={24} height={24} className="h-6 w-6 shrink-0 object-contain" priority />
             <span className="text-sm font-semibold tracking-tight text-ice">Matheus OS</span>
           </span>
           <span className="flex items-center gap-2">

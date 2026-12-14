@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { sendPush } from '@/lib/os/push';
 import { normalizePhone } from '@/lib/crm/normalize';
 import { getCrmClient } from '@/lib/crm/server';
 
@@ -74,6 +75,7 @@ export async function POST(request: Request) {
       type: 'sistema',
       content: 'Lead recebido pela página /captura (anúncios).',
     });
+    await sendPush('leads', { title: 'Novo lead do site', body: 'Toque para abrir Leads.', url: `/os/leads/${created.id}`, tag: 'leads' });
 
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch (error) {

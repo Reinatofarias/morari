@@ -1,3 +1,4 @@
+import { sendPush } from '@/lib/os/push';
 // Secretária administrativa pelo WhatsApp.
 //
 // Regras:
@@ -391,6 +392,7 @@ export async function handleInbound(msg: InboundMessage): Promise<void> {
     })
     .eq('id', conv.id);
   conv.last_inbound_at = msg.timestamp.toISOString();
+  await sendPush('mensagens', { title: 'Nova mensagem no WhatsApp', body: 'Toque para abrir Conversas.', url: `/os/conversas?c=${conv.id}`, tag: `conversa-${conv.id}` });
 
   // Comando do próprio Matheus
   if (settings.matheusWhatsapp && toE164(settings.matheusWhatsapp) === toE164(msg.from)) {

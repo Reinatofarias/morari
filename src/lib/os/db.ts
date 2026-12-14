@@ -90,10 +90,23 @@ export async function createTask(task: {
     dedupe_key: task.dedupeKey ?? null,
   };
   const query = task.dedupeKey
-    ? getDb().from('os_tasks').upsert(row, { onConflict: 'dedupe_key', ignoreDuplicates: true })
-    : getDb().from('os_tasks').insert(row);
-  const { error } = await query;
-  if (error) console.error('[os-task] falhou', error.code ?? error.message);
+    ? getDb().from('os_tasks').upsert(row, { onConflict: 'dedupe_key', ignoreDuplicates: true }).select('id')
+    : getDb().from('os_tasks').insert(row).select('id');
+  const { data, error } = await query;
+  if (error) {
+    console.error('[os-task] falhou', error.code ?? error.message);
+    return;
+  }
+  // Aviso no celular só para pendência nova (texto neutro, sem dados do paciente).
+  if (data?.length) {
+    const { sendPush } = await import('@/lib/os/push');
+    await sendPush('tarefas', {
+      title: task.priority === 'urgente' ? 'Pendência urgente' : 'Nova pendência',
+      body: 'Abra o Matheus OS para ver o que precisa de você.',
+      url: '/os',
+      tag: 'tarefas',
+    });
+  }
 }
 
 /** Marca um webhook como processado. Devolve false se já tinha sido. */

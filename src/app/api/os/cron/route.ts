@@ -3,6 +3,7 @@ import { timingSafeEqual } from 'crypto';
 import { getDb } from '@/lib/os/db';
 import { ensureWatch, flagConflicts, isGoogleConfigured, syncCalendar, watchedCalendarIds } from '@/lib/os/google';
 import { sendReminders } from '@/lib/os/secretary';
+import { notifyUpcomingSessions } from '@/lib/os/push';
 
 // Rotina periódica. Chamada a cada 5 min pelo pg_cron do Supabase e a cada 15 min
 // pelo Vercel Schedules (vercel.json, "os-cron"; o plano Hobby não permite menos)
@@ -57,6 +58,9 @@ async function run(request: Request) {
   } catch (error) {
     report.lembretes = (error as Error).message;
   }
+
+  // 5. Aviso no celular: sessão começando
+  report.avisos_sessao = await notifyUpcomingSessions();
 
   return NextResponse.json({ ok: true, report });
 }

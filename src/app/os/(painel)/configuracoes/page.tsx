@@ -6,6 +6,8 @@ import { isGoogleConfigured } from '@/lib/os/google';
 import { getSettingsSafe, syncStatus, workHoursSafe } from '@/lib/os/queries';
 import { requireOsSession } from '@/lib/os/server';
 import { WhatsappPanel } from '@/components/os/WhatsappPanel';
+import { AppInstallCard } from '@/components/os/AppInstallCard';
+import { PUSH_TOPICS, vapidPublicKey } from '@/lib/os/push';
 import { isEvolutionConfigured } from '@/lib/os/evolution';
 import { isWhatsappConfigured, whatsappProvider } from '@/lib/os/whatsapp';
 
@@ -48,6 +50,7 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
       <Flash ok={sp.ok} erro={sp.erro} />
 
       <div className="grid gap-5 lg:grid-cols-2">
+        <AppInstallCard base={base} vapidKey={vapidPublicKey()} topics={PUSH_TOPICS.map((t) => ({ id: t.id, label: t.label }))} />
         <Card title="Secretária e agenda">
           <form action={actionSaveSettings} className="space-y-4">
             <fieldset className="space-y-2">

@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { BookOpenCheck, CalendarDays, Lightbulb, LogOut, MessageCircle, Settings, Sun, Target, UsersRound, Wallet } from 'lucide-react';
@@ -52,7 +53,7 @@ export function OsNav({ base, counts }: { base: Base; counts: Counts }) {
       {/* Computador: coluna fixa à esquerda */}
       <aside className="hidden md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:border-r md:border-surface-soft md:bg-surface/60 md:px-3 md:py-5">
         <div className="flex items-center gap-2.5 px-2">
-          <span aria-hidden className="grid h-7 w-7 place-items-center rounded-md bg-gold font-mono text-xs font-semibold text-background">M</span>
+          <Image src="/os/logo-mark.png" alt="" aria-hidden width={28} height={28} className="h-7 w-7 shrink-0 object-contain" priority />
           <div className="leading-tight">
             <p className="text-sm font-semibold tracking-tight text-ice">Matheus OS</p>
             <p className="text-[11px] text-muted-light">Consultório</p>

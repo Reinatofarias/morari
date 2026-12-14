@@ -11,6 +11,14 @@ export const metadata: Metadata = {
     template: '%s · Matheus OS',
   },
   robots: { index: false, follow: false },
+  applicationName: 'Matheus OS',
+  manifest: '/os/manifest.webmanifest',
+  icons: {
+    icon: [{ url: '/os/icon-192.png', sizes: '192x192', type: 'image/png' }],
+    apple: [{ url: '/os/apple-touch-icon.png', sizes: '180x180' }],
+  },
+  appleWebApp: { capable: true, title: 'Matheus OS', statusBarStyle: 'black-translucent' },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {

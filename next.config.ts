@@ -21,6 +21,21 @@ const nextConfig: NextConfig = {
       { source: "/admin/crm/:path*", destination: "/os/leads", permanent: false },
     ];
   },
+  // Service worker do app do OS (notificações): sempre a versão mais nova, e pode
+  // controlar /os inteiro (não só /os/...).
+  async headers() {
+    return [
+      {
+        source: "/os/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+      { source: "/os/manifest.webmanifest", headers: [{ key: "Content-Type", value: "application/manifest+json" }] },
+    ];
+  },
   async rewrites() {
     return {
       // Antes de arquivos e páginas: no subdomínio do OS, toda rota vira /os/...

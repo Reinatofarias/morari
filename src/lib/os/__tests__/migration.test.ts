@@ -191,4 +191,14 @@ describe('migração do OS', () => {
     await db.query(`insert into os_content_ideas (format, title) values ('reels', 'Ansiedade no trabalho')`);
     await expect(db.query(`insert into os_content_ideas (format, title) values ('tiktok', 'x')`)).rejects.toThrow();
   });
+  it('notificações: inscrições por aparelho com tópicos padrão e registro anti-repetição (roda duas vezes)', async () => {
+    const sql = readFileSync(join(process.cwd(), 'supabase/migrations/20261215140000_os_push.sql'), 'utf8');
+    await db.exec(sql);
+    await db.exec(sql);
+    const r = await db.query<{ topics: string[] }>(`insert into os_push_subscriptions (endpoint, p256dh, auth) values ('https://push.example/1', 'k', 'a') returning topics`);
+    expect(r.rows[0].topics).toContain('sessoes');
+    await expect(db.query(`insert into os_push_subscriptions (endpoint, p256dh, auth) values ('https://push.example/1', 'k', 'a')`)).rejects.toThrow();
+    await db.query(`insert into os_push_log (key) values ('sessao:1')`);
+    await expect(db.query(`insert into os_push_log (key) values ('sessao:1')`)).rejects.toThrow();
+  });
 });
