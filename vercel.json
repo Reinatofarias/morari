@@ -25,5 +25,12 @@
         }
       ]
     }
-  ]
+  ],
+  "schedules": {
+    "os-cron": {
+      "schedule": "*/5 * * * *",
+      "path": "/api/os/cron",
+      "requestMethod": "GET"
+    }
+  }
 }

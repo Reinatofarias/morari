@@ -4,8 +4,8 @@ import { getDb } from '@/lib/os/db';
 import { ensureWatch, flagConflicts, isGoogleConfigured, syncCalendar, watchedCalendarIds } from '@/lib/os/google';
 import { sendReminders } from '@/lib/os/secretary';
 
-// Rotina periódica (a cada 10 minutos). Chamada pelo agendador do Supabase (pg_cron + pg_net)
-// ou por qualquer agendador externo, com o cabeçalho Authorization: Bearer CRON_SECRET.
+// Rotina periódica (a cada 5 minutos). Chamada pelo Vercel Schedules (vercel.json, "os-cron")
+// ou por outro agendador externo, com o cabeçalho Authorization: Bearer CRON_SECRET.
 function authorized(request: Request) {
   const secret = process.env.CRON_SECRET?.trim();
   const header = request.headers.get('authorization') ?? '';
