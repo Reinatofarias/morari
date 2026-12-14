@@ -28,6 +28,47 @@ const TONE: Record<Item['tone'], string> = {
 
 const HOUR_PX = 56;
 
+type Piece = { item: Item; top: number; height: number; lane: number; lanes: number };
+
+const isBackground = (t: Item['tone']) => t === 'bloqueio' || t === 'google';
+
+/**
+ * Organiza os cartões de um dia:
+ * 1. Some com o "Ocupado no Google" que é só o espelho de uma sessão já mostrada
+ *    (mesmo horário de início), para não desenhar dois cartões um sobre o outro.
+ * 2. Cartões que se sobrepõem de verdade ficam lado a lado, em colunas.
+ */
+export function layout(raw: { item: Item; top: number; height: number }[]): Piece[] {
+  const sessions = raw.filter((p) => !isBackground(p.item.tone));
+  const kept = raw.filter(
+    (p) =>
+      p.item.tone !== 'google' ||
+      !sessions.some((s) => Math.abs(s.item.start.getTime() - p.item.start.getTime()) <= 5 * 60_000 && s.item.end > p.item.start),
+  );
+  const sorted = [...kept].sort((a, b) => a.top - b.top || b.height - a.height);
+  const out: Piece[] = [];
+  let cluster: Piece[] = [];
+  let clusterEnd = -1;
+  const flush = () => {
+    const lanes = Math.max(1, ...cluster.map((p) => p.lane + 1));
+    for (const p of cluster) p.lanes = lanes;
+    out.push(...cluster);
+    cluster = [];
+  };
+  for (const p of sorted) {
+    if (cluster.length && p.top >= clusterEnd) flush();
+    const laneEnds: number[] = [];
+    for (const c of cluster) laneEnds[c.lane] = Math.max(laneEnds[c.lane] ?? -1, c.top + c.height);
+    let lane = 0;
+    while (laneEnds[lane] !== undefined && laneEnds[lane] > p.top) lane++;
+    cluster.push({ ...p, lane, lanes: 1 });
+    clusterEnd = Math.max(clusterEnd, p.top + p.height);
+  }
+  if (cluster.length) flush();
+  // Ocupados e bloqueios ficam atrás das sessões
+  return out.sort((a, b) => Number(!isBackground(a.item.tone)) - Number(!isBackground(b.item.tone)));
+}
+
 export function WeekGrid({
   mondayKey,
   tz,
@@ -78,9 +119,7 @@ export function WeekGrid({
       if (to <= from) continue;
       out.push({ item, top: ((from - startHour * 60) / 60) * HOUR_PX, height: Math.max(((to - from) / 60) * HOUR_PX, 22) });
     }
-    // Ocupados e bloqueios ficam atrás das sessões
-    const order = (t: Item['tone']) => (t === 'bloqueio' || t === 'google' ? 0 : 1);
-    return out.sort((a, b) => order(a.item.tone) - order(b.item.tone));
+    return layout(out);
   }
 
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i);
@@ -116,7 +155,7 @@ export function WeekGrid({
               {hours.map((h, i) => (
                 <div key={h} className="absolute inset-x-0 border-t border-surface-soft/60" style={{ top: i * HOUR_PX }} />
               ))}
-              {pieces(d).map(({ item, top, height }) => {
+              {pieces(d).map(({ item, top, height, lane, lanes }) => {
                 const content = (
                   <>
                     <p className="truncate text-xs font-semibold">{item.label}</p>
@@ -128,13 +167,14 @@ export function WeekGrid({
                     ) : null}
                   </>
                 );
-                const cls = `absolute inset-x-1 overflow-hidden rounded-md border border-l-[3px] px-2 py-1 transition ${TONE[item.tone]}`;
+                const pos = { top, height, left: `calc(${(lane / lanes) * 100}% + 4px)`, width: `calc(${100 / lanes}% - 8px)` };
+                const cls = `absolute overflow-hidden rounded-md border border-l-[3px] px-2 py-1 transition ${TONE[item.tone]}`;
                 return item.href ? (
-                  <Link key={`${item.key}-${d}`} href={item.href} className={`${cls} hover:-translate-y-px hover:os-shadow-lg`} style={{ top, height }}>
+                  <Link key={`${item.key}-${d}`} href={item.href} className={`${cls} hover:-translate-y-px hover:os-shadow-lg`} style={pos}>
                     {content}
                   </Link>
                 ) : (
-                  <div key={`${item.key}-${d}`} className={cls} style={{ top, height }}>
+                  <div key={`${item.key}-${d}`} className={cls} style={pos}>
                     {content}
                   </div>
                 );
