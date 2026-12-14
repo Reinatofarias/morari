@@ -28,7 +28,7 @@
   ],
   "schedules": {
     "os-cron": {
-      "schedule": "*/5 * * * *",
+      "schedule": "*/15 * * * *",
       "path": "/api/os/cron",
       "requestMethod": "GET"
     }
