@@ -5,6 +5,14 @@ import type { NextConfig } from "next";
 const OS_HOSTS = "(os\\.matheusmorari\\.com\\.br|os\\.localhost)";
 
 const nextConfig: NextConfig = {
+  // O painel antigo (/admin) foi substituído pelo Matheus OS.
+  // Redirecionamento temporário (307) para poder voltar atrás sem cache preso.
+  async redirects() {
+    return [
+      { source: "/admin", destination: "/os", permanent: false },
+      { source: "/admin/:path*", destination: "/os", permanent: false },
+    ];
+  },
   async rewrites() {
     return {
       // Antes de arquivos e páginas: no subdomínio do OS, toda rota vira /os/...
