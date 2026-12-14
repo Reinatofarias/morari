@@ -497,3 +497,56 @@ export async function actionSaveWorkHours(form: FormData) {
   refresh();
   await back('/configuracoes', 'Jornada salva.');
 }
+
+// ---------------------------------------------------------------- Central de Inovação
+const INNOVATION_STATUS = ['recebido', 'em_analise', 'em_teste', 'aprovado', 'reprovado', 'implementado'];
+const INNOVATION_COMPLEXITY = ['baixa', 'media', 'alta'];
+
+function innovationFields(form: FormData) {
+  const opt = (k: string, max = 2000) => str(form, k).slice(0, max) || null;
+  const link = opt('link', 500);
+  const complexity = str(form, 'complexity');
+  return {
+    name: str(form, 'name').slice(0, 200),
+    category: opt('category', 80),
+    link: link && /^https?:\/\//i.test(link) ? link : link ? `https://${link}` : null,
+    description: opt('description'),
+    problem: opt('problem'),
+    estimated_cost: opt('estimated_cost', 200),
+    integrations: opt('integrations'),
+    complexity: INNOVATION_COMPLEXITY.includes(complexity) ? complexity : null,
+    submitted_by: opt('submitted_by', 80),
+  };
+}
+
+export async function actionCreateInnovation(form: FormData) {
+  await assertOsSession();
+  const fields = innovationFields(form);
+  if (!fields.name) await back('/inovacao', 'Informe o nome da ferramenta ou ideia.', 'erro');
+  const { data, error } = await getDb().from('os_innovations').insert(fields).select('id').single();
+  if (error) await back('/inovacao', error.message, 'erro');
+  await audit('matheus', 'registrou_inovacao', 'inovacao', data!.id as string, { name: fields.name });
+  refresh();
+  await back('/inovacao', 'Registrado. Está em "Recebido".');
+}
+
+export async function actionUpdateInnovation(form: FormData) {
+  await assertOsSession();
+  const id = str(form, 'id');
+  const status = str(form, 'status');
+  const fields = innovationFields(form);
+  if (!fields.name) await back('/inovacao', 'O nome não pode ficar vazio.', 'erro');
+  const { error } = await getDb()
+    .from('os_innovations')
+    .update({
+      ...fields,
+      status: INNOVATION_STATUS.includes(status) ? status : 'recebido',
+      technical_opinion: str(form, 'technical_opinion').slice(0, 4000) || null,
+      final_decision: str(form, 'final_decision').slice(0, 2000) || null,
+    })
+    .eq('id', id);
+  if (error) await back('/inovacao', error.message, 'erro');
+  await audit('matheus', 'atualizou_inovacao', 'inovacao', id, { status });
+  refresh();
+  await back(`/inovacao?aba=${status}`, 'Atualizado.');
+}

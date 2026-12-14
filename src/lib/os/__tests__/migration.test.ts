@@ -116,4 +116,14 @@ describe('migração do OS', () => {
     await db.query(`insert into os_care_plans (patient_id, frequency) values ($1, 'mensal')`, [p.rows[0].id]);
     await expect(db.query(`insert into os_care_plans (patient_id, frequency, active) values ($1, 'anual', false)`, [p.rows[0].id])).rejects.toThrow();
   });
+
+  it('fase 6: cria a central de inovação com status válidos', async () => {
+    const sql = readFileSync(join(process.cwd(), 'supabase/migrations/20261214180000_os_innovation.sql'), 'utf8');
+    await db.exec(sql);
+    await db.exec(sql);
+    const r = await db.query<{ status: string }>(`insert into os_innovations (name, category) values ('Asaas', 'Financeiro') returning status`);
+    expect(r.rows[0].status).toBe('recebido');
+    await expect(db.query(`insert into os_innovations (name, status) values ('X', 'talvez')`)).rejects.toThrow();
+    await expect(db.query(`insert into os_innovations (name) values ('  ')`)).rejects.toThrow();
+  });
 });

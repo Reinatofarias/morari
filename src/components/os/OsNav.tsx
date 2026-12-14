@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { CalendarDays, LogOut, MessageCircle, Settings, Sun, Target, UsersRound, Wallet } from 'lucide-react';
+import { CalendarDays, Lightbulb, LogOut, MessageCircle, Settings, Sun, Target, UsersRound, Wallet } from 'lucide-react';
 import { osHref } from '@/lib/os/config';
 import { ThemeToggle } from '@/components/os/ThemeToggle';
 
@@ -77,6 +77,19 @@ export function OsNav({ base, counts }: { base: Base; counts: Counts }) {
               </Link>
             );
           })}
+        </nav>
+        <nav aria-label="Gestão" className="mt-6 flex flex-col gap-0.5">
+          <p className="px-2.5 pb-1.5 text-[11px] font-medium text-muted">Gestão</p>
+          <Link
+            href={osHref(base, '/inovacao')}
+            aria-current={isActive(pathname, base, '/inovacao') ? 'page' : undefined}
+            className={`flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium transition-colors ${
+              isActive(pathname, base, '/inovacao') ? 'bg-surface-soft/70 text-ice' : 'text-muted-light hover:bg-surface-soft/40 hover:text-ice'
+            }`}
+          >
+            <Lightbulb aria-hidden className={`h-4 w-4 ${isActive(pathname, base, '/inovacao') ? 'text-gold' : ''}`} />
+            Inovação
+          </Link>
         </nav>
         <div className="mt-auto flex flex-col gap-0.5 border-t border-surface-soft pt-3">
           <div className="px-1 pb-2">

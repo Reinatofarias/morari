@@ -294,3 +294,29 @@ export async function patientOptions() {
   const { data } = await getDb().from('os_patients').select('id, name').neq('status', 'encerrado').order('name');
   return data ?? [];
 }
+
+export type Innovation = {
+  id: string;
+  name: string;
+  category: string | null;
+  link: string | null;
+  description: string | null;
+  problem: string | null;
+  estimated_cost: string | null;
+  integrations: string | null;
+  complexity: 'baixa' | 'media' | 'alta' | null;
+  status: 'recebido' | 'em_analise' | 'em_teste' | 'aprovado' | 'reprovado' | 'implementado';
+  technical_opinion: string | null;
+  final_decision: string | null;
+  submitted_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Central de Inovação. Devolve null se a tabela ainda não existe (migração não aplicada). */
+export async function innovationsList(): Promise<Innovation[] | null> {
+  await assertOsSession();
+  const { data, error } = await getDb().from('os_innovations').select('*').order('updated_at', { ascending: false }).limit(500);
+  if (error) return null;
+  return (data ?? []) as Innovation[];
+}

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Settings } from 'lucide-react';
+import { Lightbulb, Settings } from 'lucide-react';
 import { requireOsSession } from '@/lib/os/server';
 import { osHref } from '@/lib/os/config';
 import { OsNav } from '@/components/os/OsNav';
@@ -40,6 +40,9 @@ export default async function OsPainelLayout({ children }: { children: React.Rea
             <span className="w-28">
               <ThemeToggle compact />
             </span>
+            <Link href={osHref(base, '/inovacao')} aria-label="Inovação" className="grid h-9 w-9 place-items-center rounded-md text-muted-light hover:bg-surface-soft/50 hover:text-ice">
+              <Lightbulb aria-hidden className="h-[18px] w-[18px]" />
+            </Link>
             <Link href={osHref(base, '/configuracoes')} aria-label="Configurações" className="grid h-9 w-9 place-items-center rounded-md text-muted-light hover:bg-surface-soft/50 hover:text-ice">
               <Settings aria-hidden className="h-[18px] w-[18px]" />
             </Link>
