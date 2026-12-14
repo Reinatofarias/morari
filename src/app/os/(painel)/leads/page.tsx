@@ -168,7 +168,7 @@ function Outreach({ outreach, leads }: { outreach: OutreachRow[]; leads: { id: s
             <Empty>Registre as abordagens ao lado para ver qual roteiro e canal respondem melhor.</Empty>
           ) : (
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wider text-muted-light">
+              <thead className="text-xs font-medium text-muted-light">
                 <tr>
                   <th className="py-2 font-medium">Roteiro</th>
                   <th className="py-2 font-medium">Canal</th>

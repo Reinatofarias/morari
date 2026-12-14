@@ -3,6 +3,7 @@ import { Settings } from 'lucide-react';
 import { requireOsSession } from '@/lib/os/server';
 import { osHref } from '@/lib/os/config';
 import { OsNav } from '@/components/os/OsNav';
+import { ThemeToggle } from '@/components/os/ThemeToggle';
 import { getDb } from '@/lib/os/db';
 
 async function navCounts() {
@@ -30,13 +31,21 @@ export default async function OsPainelLayout({ children }: { children: React.Rea
       <OsNav base={base} counts={counts} />
       <div className="min-w-0 flex-1">
         {/* Celular: cabeçalho com o acesso às configurações */}
-        <header className="flex items-center justify-between border-b border-surface-soft px-5 py-4 md:hidden">
-          <span className="text-xs uppercase tracking-[0.2em] text-gold">Matheus OS</span>
-          <Link href={osHref(base, '/configuracoes')} aria-label="Configurações" className="text-muted-light">
-            <Settings aria-hidden className="h-5 w-5" />
-          </Link>
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-surface-soft bg-background/90 px-4 py-3 backdrop-blur md:hidden">
+          <span className="flex items-center gap-2">
+            <span aria-hidden className="grid h-6 w-6 place-items-center rounded-md bg-gold font-mono text-[11px] font-semibold text-background">M</span>
+            <span className="text-sm font-semibold tracking-tight text-ice">Matheus OS</span>
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="w-28">
+              <ThemeToggle compact />
+            </span>
+            <Link href={osHref(base, '/configuracoes')} aria-label="Configurações" className="grid h-9 w-9 place-items-center rounded-md text-muted-light hover:bg-surface-soft/50 hover:text-ice">
+              <Settings aria-hidden className="h-[18px] w-[18px]" />
+            </Link>
+          </span>
         </header>
-        <main className="mx-auto w-full max-w-6xl px-5 pb-28 pt-6 md:px-10 md:pb-12 md:pt-10">{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 md:px-10 md:pb-14 md:pt-10">{children}</main>
       </div>
     </div>
   );

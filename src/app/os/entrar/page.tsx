@@ -4,6 +4,7 @@ import { isAdminAuthenticated } from '@/lib/admin-auth';
 import { getOsBase } from '@/lib/os/server';
 import { osHref } from '@/lib/os/config';
 import { LoginForm } from '@/components/os/LoginForm';
+import { ThemeToggle } from '@/components/os/ThemeToggle';
 
 export const metadata: Metadata = { title: 'Entrar' };
 
@@ -12,11 +13,14 @@ export default async function OsLoginPage() {
   if (await isAdminAuthenticated()) redirect(osHref(base, '/'));
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-5 py-12">
-      <div className="w-full max-w-sm">
-        <p className="text-xs uppercase tracking-[0.2em] text-gold">Matheus OS</p>
-        <h1 className="mt-2 font-display text-3xl text-ice">Entrar</h1>
-        <p className="mt-2 text-sm text-muted-light">Use o mesmo e-mail e senha do painel.</p>
+    <main className="relative flex min-h-screen items-center justify-center px-5 py-12">
+      <div className="absolute right-4 top-4 w-28">
+        <ThemeToggle compact />
+      </div>
+      <div className="w-full max-w-sm rounded-2xl border border-surface-soft bg-surface p-7 os-shadow-lg">
+        <span aria-hidden className="grid h-9 w-9 place-items-center rounded-lg bg-gold font-mono text-sm font-semibold text-background">M</span>
+        <h1 className="mt-5 text-xl font-semibold tracking-tight text-ice">Entrar no Matheus OS</h1>
+        <p className="mt-1 text-sm text-muted-light">Use o mesmo e-mail e senha do painel.</p>
         <LoginForm home={osHref(base, '/')} />
       </div>
     </main>

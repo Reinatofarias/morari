@@ -35,38 +35,38 @@ export function LoginForm({ home }: { home: string }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="mt-8 space-y-4">
+    <form onSubmit={onSubmit} className="mt-6 space-y-4">
       <label className="block">
-        <span className="text-sm text-ice">E-mail</span>
+        <span className="text-xs font-medium text-muted-light">E-mail</span>
         <input
           type="email"
           autoComplete="username"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="mt-1 w-full rounded-lg border border-surface-soft bg-surface px-4 py-3 text-base text-ice outline-none focus:border-gold"
+          className="mt-1.5 h-10 w-full rounded-lg border border-surface-soft bg-background px-3 text-sm text-ice outline-none transition-colors focus:border-gold focus:ring-2 focus:ring-gold/20"
         />
       </label>
       <label className="block">
-        <span className="text-sm text-ice">Senha</span>
+        <span className="text-xs font-medium text-muted-light">Senha</span>
         <input
           type="password"
           autoComplete="current-password"
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="mt-1 w-full rounded-lg border border-surface-soft bg-surface px-4 py-3 text-base text-ice outline-none focus:border-gold"
+          className="mt-1.5 h-10 w-full rounded-lg border border-surface-soft bg-background px-3 text-sm text-ice outline-none transition-colors focus:border-gold focus:ring-2 focus:ring-gold/20"
         />
       </label>
       {error ? (
-        <p role="alert" className="text-sm text-ice">
+        <p role="alert" className="rounded-lg border border-rose-400/40 bg-rose-400/10 px-3 py-2 text-sm text-rose-100">
           {error}
         </p>
       ) : null}
       <button
         type="submit"
         disabled={loading}
-        className="w-full rounded-lg bg-gold px-4 py-3 text-base font-semibold text-background disabled:opacity-60"
+        className="h-10 w-full rounded-lg bg-gold px-4 text-sm font-semibold text-background os-shadow transition-colors hover:bg-gold-soft disabled:opacity-60"
       >
         {loading ? 'Entrando...' : 'Entrar'}
       </button>

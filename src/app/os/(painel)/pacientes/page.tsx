@@ -61,7 +61,7 @@ export default async function PacientesPage({ searchParams }: { searchParams: Pr
               </div>
             ) : (
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-surface-soft text-xs uppercase tracking-wider text-muted-light">
+                <thead className="border-b border-surface-soft text-xs font-medium text-muted-light">
                   <tr>
                     <th className="px-4 py-3 font-medium">Nome</th>
                     <th className="hidden px-4 py-3 font-medium md:table-cell">Frequência</th>

@@ -20,7 +20,7 @@ export default async function HojePage({ searchParams }: { searchParams: Promise
   if (!settings) {
     return (
       <>
-        <h1 className="mb-6 font-display text-3xl text-ice">Hoje</h1>
+        <h1 className="mb-6 text-2xl font-semibold tracking-tight text-ice md:text-[28px]">Hoje</h1>
         <SetupNotice />
       </>
     );
@@ -52,7 +52,7 @@ export default async function HojePage({ searchParams }: { searchParams: Promise
     <>
       <header className="mb-6">
         <p className="text-sm capitalize text-muted-light">{longDate(now, tz)}</p>
-        <h1 className="mt-1 font-display text-3xl text-ice">{greetingFor(now, tz)}, Matheus</h1>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ice md:text-[28px]">{greetingFor(now, tz)}, Matheus</h1>
       </header>
       <Flash ok={sp.ok} erro={sp.erro} />
 

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { CalendarDays, LogOut, MessageCircle, Settings, Sun, Target, UsersRound, Wallet } from 'lucide-react';
 import { osHref } from '@/lib/os/config';
+import { ThemeToggle } from '@/components/os/ThemeToggle';
 
 type Base = '' | '/os';
 
@@ -22,7 +23,7 @@ type Counts = { tasks: number; replies: number };
 function CountBadge({ value }: { value: number }) {
   if (!value) return null;
   return (
-    <span className="ml-auto rounded-full bg-gold/15 px-2 py-0.5 text-xs font-semibold tabular-nums text-gold">
+    <span className="ml-auto min-w-5 rounded-md bg-gold/15 px-1.5 py-0.5 text-center font-mono text-[11px] font-medium tabular-nums text-gold">
       {value > 99 ? '99+' : value}
     </span>
   );
@@ -49,9 +50,16 @@ export function OsNav({ base, counts }: { base: Base; counts: Counts }) {
   return (
     <>
       {/* Computador: coluna fixa à esquerda */}
-      <aside className="hidden md:flex md:w-60 md:shrink-0 md:flex-col md:border-r md:border-surface-soft md:px-4 md:py-6">
-        <p className="px-3 text-xs uppercase tracking-[0.2em] text-gold">Matheus OS</p>
-        <nav aria-label="Menu principal" className="mt-6 flex flex-col gap-1">
+      <aside className="hidden md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:border-r md:border-surface-soft md:bg-surface/60 md:px-3 md:py-5">
+        <div className="flex items-center gap-2.5 px-2">
+          <span aria-hidden className="grid h-7 w-7 place-items-center rounded-md bg-gold font-mono text-xs font-semibold text-background">M</span>
+          <div className="leading-tight">
+            <p className="text-sm font-semibold tracking-tight text-ice">Matheus OS</p>
+            <p className="text-[11px] text-muted-light">Consultório</p>
+          </div>
+        </div>
+        <nav aria-label="Menu principal" className="mt-7 flex flex-col gap-0.5">
+          <p className="px-2.5 pb-1.5 text-[11px] font-medium text-muted">Operação</p>
           {ITEMS.map(({ path, label, icon: Icon, badge }) => {
             const active = isActive(pathname, base, path);
             return (
@@ -59,34 +67,37 @@ export function OsNav({ base, counts }: { base: Base; counts: Counts }) {
                 key={path}
                 href={osHref(base, path)}
                 aria-current={active ? 'page' : undefined}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] ${
-                  active ? 'bg-surface text-ice' : 'text-muted-light hover:bg-surface hover:text-ice'
+                className={`flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium transition-colors ${
+                  active ? 'bg-surface-soft/70 text-ice' : 'text-muted-light hover:bg-surface-soft/40 hover:text-ice'
                 }`}
               >
-                <Icon aria-hidden className={`h-5 w-5 ${active ? 'text-gold' : ''}`} />
+                <Icon aria-hidden className={`h-4 w-4 ${active ? 'text-gold' : ''}`} strokeWidth={active ? 2.25 : 2} />
                 {label}
                 {badge ? <CountBadge value={counts[badge]} /> : null}
               </Link>
             );
           })}
         </nav>
-        <div className="mt-auto flex flex-col gap-1 border-t border-surface-soft pt-4">
+        <div className="mt-auto flex flex-col gap-0.5 border-t border-surface-soft pt-3">
+          <div className="px-1 pb-2">
+            <ThemeToggle compact />
+          </div>
           <Link
             href={osHref(base, '/configuracoes')}
             aria-current={settingsActive ? 'page' : undefined}
-            className={`flex items-center gap-3 rounded-lg px-3 py-3 text-sm ${
-              settingsActive ? 'bg-surface text-ice' : 'text-muted-light hover:bg-surface hover:text-ice'
+            className={`flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium transition-colors ${
+              settingsActive ? 'bg-surface-soft/70 text-ice' : 'text-muted-light hover:bg-surface-soft/40 hover:text-ice'
             }`}
           >
-            <Settings aria-hidden className="h-5 w-5" />
+            <Settings aria-hidden className="h-4 w-4" />
             Configurações
           </Link>
           <button
             type="button"
             onClick={logout}
-            className="flex items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-muted-light hover:bg-surface hover:text-ice"
+            className="flex h-9 items-center gap-2.5 rounded-md px-2.5 text-left text-sm font-medium text-muted-light transition-colors hover:bg-surface-soft/40 hover:text-ice"
           >
-            <LogOut aria-hidden className="h-5 w-5" />
+            <LogOut aria-hidden className="h-4 w-4" />
             Sair
           </button>
         </div>
@@ -105,7 +116,7 @@ export function OsNav({ base, counts }: { base: Base; counts: Counts }) {
               key={path}
               href={osHref(base, path)}
               aria-current={active ? 'page' : undefined}
-              className={`relative flex flex-col items-center gap-1 py-2.5 text-[11px] ${active ? 'text-ice' : 'text-muted-light'}`}
+              className={`relative flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium ${active ? 'text-ice' : 'text-muted-light'}`}
             >
               <Icon aria-hidden className={`h-5 w-5 ${active ? 'text-gold' : ''}`} />
               {label}

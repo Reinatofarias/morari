@@ -21,7 +21,7 @@ const TONE: Record<Item['tone'], string> = {
   falta: 'border-rose-400/50 bg-rose-400/10 text-rose-100',
   proposta: 'border-dashed border-violet-400/60 bg-violet-400/10 text-violet-100',
   conflito: 'border-rose-500 bg-rose-500/25 text-rose-50',
-  bloqueio: 'border-surface-soft bg-[repeating-linear-gradient(45deg,rgba(255,255,255,0.04)_0,rgba(255,255,255,0.04)_6px,transparent_6px,transparent_12px)] text-muted-light',
+  bloqueio: 'border-surface-soft bg-[repeating-linear-gradient(45deg,color-mix(in_oklab,var(--ui-muted)_14%,transparent)_0,color-mix(in_oklab,var(--ui-muted)_14%,transparent)_6px,transparent_6px,transparent_12px)] text-muted-light',
   google: 'border-surface-soft bg-surface-soft/60 text-muted-light',
   antiga: 'border-sky-400/30 bg-sky-400/5 text-sky-100',
 };
@@ -86,21 +86,27 @@ export function WeekGrid({
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i);
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-surface-soft bg-surface">
+    <div className="overflow-x-auto rounded-xl border border-surface-soft bg-surface os-shadow">
       <div className="min-w-[760px]">
         <div className="grid grid-cols-[56px_repeat(7,1fr)] border-b border-surface-soft">
           <div />
           {days.map((d) => (
             <div key={d} className={`px-2 py-3 text-center ${d === todayKey ? 'text-gold' : 'text-muted-light'}`}>
-              <p className="text-xs uppercase tracking-wider">{WEEKDAY_SHORT[weekdayOfKey(d)]}</p>
-              <p className={`text-lg tabular-nums ${d === todayKey ? 'font-semibold' : 'text-ice'}`}>{Number(d.slice(8))}</p>
+              <p className="text-xs font-medium">{WEEKDAY_SHORT[weekdayOfKey(d)]}</p>
+              <p
+                className={`mx-auto mt-0.5 grid h-7 w-7 place-items-center rounded-md font-mono text-sm tabular-nums ${
+                  d === todayKey ? 'bg-gold font-semibold text-background' : 'text-ice'
+                }`}
+              >
+                {Number(d.slice(8))}
+              </p>
             </div>
           ))}
         </div>
         <div className="grid grid-cols-[56px_repeat(7,1fr)]">
           <div className="relative" style={{ height: hours.length * HOUR_PX }}>
             {hours.map((h, i) => (
-              <span key={h} className="absolute right-2 -translate-y-2 text-[11px] tabular-nums text-muted" style={{ top: i * HOUR_PX }}>
+              <span key={h} className="absolute right-2 -translate-y-2 font-mono text-[11px] tabular-nums text-muted" style={{ top: i * HOUR_PX }}>
                 {String(h).padStart(2, '0')}:00
               </span>
             ))}
@@ -115,16 +121,16 @@ export function WeekGrid({
                   <>
                     <p className="truncate text-xs font-semibold">{item.label}</p>
                     {height > 34 ? (
-                      <p className="truncate text-[11px] opacity-80">
+                      <p className="truncate font-mono text-[11px] opacity-80">
                         {timeInZone(item.start, tz)}
                         {item.sub ? ` · ${item.sub}` : ''}
                       </p>
                     ) : null}
                   </>
                 );
-                const cls = `absolute inset-x-1 overflow-hidden rounded-md border px-2 py-1 ${TONE[item.tone]}`;
+                const cls = `absolute inset-x-1 overflow-hidden rounded-md border border-l-[3px] px-2 py-1 transition ${TONE[item.tone]}`;
                 return item.href ? (
-                  <Link key={`${item.key}-${d}`} href={item.href} className={`${cls} hover:brightness-125`} style={{ top, height }}>
+                  <Link key={`${item.key}-${d}`} href={item.href} className={`${cls} hover:-translate-y-px hover:os-shadow-lg`} style={{ top, height }}>
                     {content}
                   </Link>
                 ) : (
