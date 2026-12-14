@@ -16,6 +16,8 @@ export type SessionView = {
   needsReschedule: boolean;
   meetUrl: string | null;
   source: string;
+  /** Sessão cancelada porque foi remarcada para outro horário. */
+  rescheduled?: boolean;
   legacy?: boolean;
 };
 
@@ -31,11 +33,12 @@ type SessionRowJoined = {
   needs_reschedule: boolean;
   meet_url: string | null;
   source: string;
+  cancel_reason: string | null;
   os_patients: { name: string } | { name: string }[] | null;
 };
 
 const SESSION_SELECT =
-  'id, patient_id, contact_name, kind, modality, status, starts_at, ends_at, needs_reschedule, meet_url, source, os_patients(name)';
+  'id, patient_id, contact_name, kind, modality, status, starts_at, ends_at, needs_reschedule, meet_url, source, cancel_reason, os_patients(name)';
 
 function toView(r: SessionRowJoined): SessionView {
   const p = Array.isArray(r.os_patients) ? r.os_patients[0] : r.os_patients;
@@ -51,6 +54,7 @@ function toView(r: SessionRowJoined): SessionView {
     needsReschedule: r.needs_reschedule,
     meetUrl: r.meet_url,
     source: r.source,
+    rescheduled: r.status === 'cancelada' && r.cancel_reason === 'remarcada',
   };
 }
 
@@ -103,7 +107,7 @@ export async function sessionsBetween(from: Date, to: Date, opts: { includeCance
 
 export async function getSession(id: string) {
   await assertOsSession();
-  const { data } = await getDb().from('os_sessions').select(`${SESSION_SELECT}, cancel_reason, replaces_session_id, google_event_id, contact_whatsapp, created_at`).eq('id', id).maybeSingle();
+  const { data } = await getDb().from('os_sessions').select(`${SESSION_SELECT}, replaces_session_id, google_event_id, contact_whatsapp, created_at`).eq('id', id).maybeSingle();
   return data ? { ...toView(data as SessionRowJoined), raw: data } : null;
 }
 

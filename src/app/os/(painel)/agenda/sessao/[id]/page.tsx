@@ -44,7 +44,7 @@ export default async function SessaoPage({
       <PageTitle
         title={session.name}
         description={`${formatDateLong(start, tz)}, ${timeInZone(start, tz)} – ${timeInZone(new Date(session.endsAt), tz)}`}
-        actions={<StatusBadge status={session.status} conflict={session.needsReschedule} />}
+        actions={<StatusBadge status={session.status} conflict={session.needsReschedule} rescheduled={session.rescheduled} />}
       />
       <Flash ok={sp.ok} erro={sp.erro} />
 

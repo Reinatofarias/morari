@@ -107,4 +107,13 @@ describe('migração do OS', () => {
     await db.query(`update os_invoices set status = 'cancelada' where patient_id = $1`, [id]);
     await db.query(`insert into os_invoices (patient_id, competence, total_cents, breakdown) values ($1, '2027-01-01', 1200, '{}')`, [id]);
   });
+
+  it('fase 1: aceita frequência mensal (migração roda duas vezes)', async () => {
+    const phase1 = readFileSync(join(process.cwd(), 'supabase/migrations/20261214170000_os_phase1.sql'), 'utf8');
+    await db.exec(phase1);
+    await db.exec(phase1);
+    const p = await db.query<{ id: string }>(`insert into os_patients (name) values ('Mensal') returning id`);
+    await db.query(`insert into os_care_plans (patient_id, frequency) values ($1, 'mensal')`, [p.rows[0].id]);
+    await expect(db.query(`insert into os_care_plans (patient_id, frequency, active) values ($1, 'anual', false)`, [p.rows[0].id])).rejects.toThrow();
+  });
 });

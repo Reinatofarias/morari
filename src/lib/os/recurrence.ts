@@ -1,13 +1,14 @@
 // Sessões previstas de um mês a partir do plano do paciente. Função pura.
 import { addDaysToKey, daysBetweenKeys, lastDayOfMonthKey, weekdayOfKey } from './time';
 
-export type Frequency = 'semanal' | 'quinzenal' | '2x_mes' | '4x_mes' | 'avulso';
+export type Frequency = 'semanal' | 'quinzenal' | '2x_mes' | '4x_mes' | 'mensal' | 'avulso';
 
 export const FREQUENCY_LABEL: Record<Frequency, string> = {
   semanal: 'Semanal',
   quinzenal: 'Quinzenal (a cada 14 dias)',
   '2x_mes': '2 vezes ao mês',
   '4x_mes': '4 vezes ao mês',
+  mensal: 'Mensal (1 vez ao mês)',
   avulso: 'Avulso (sem regra)',
 };
 
@@ -32,6 +33,7 @@ function weekdaysInMonth(competence: string, weekday: number): string[] {
  * - semanal: todas as ocorrências do dia preferido
  * - 4x_mes: as quatro primeiras ocorrências
  * - 2x_mes: 1ª e 3ª ocorrência
+ * - mensal: 1ª ocorrência
  * - quinzenal: a cada 14 dias a partir da data de referência (pode dar 2 ou 3 no mês)
  * - avulso: nenhuma
  */
@@ -45,6 +47,8 @@ export function plannedDates(plan: CarePlan, competence: string): string[] {
       return all.slice(0, 4);
     case '2x_mes':
       return [all[0], all[2]].filter(Boolean);
+    case 'mensal':
+      return all.slice(0, 1);
     case 'quinzenal': {
       const anchor = plan.anchorDate ?? all[0];
       return all.filter((key) => {

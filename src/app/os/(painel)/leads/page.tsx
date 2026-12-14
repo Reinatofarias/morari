@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { actionConvertLead, actionLogOutreach, actionMoveLead, actionOutreachReplied } from '@/app/os/actions';
-import { Button, Card, Empty, Flash, inputClass, labelClass, PageTitle, SetupNotice, Stat, Tabs } from '@/components/os/ui';
+import { Button, ButtonLink, Card, Empty, Flash, inputClass, labelClass, PageTitle, SetupNotice, Stat, Tabs } from '@/components/os/ui';
 import { osHref } from '@/lib/os/config';
 import { ago, phoneLabel } from '@/lib/os/format';
 import { getSettingsSafe, leadsBoard } from '@/lib/os/queries';
@@ -41,7 +41,16 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageTitle title="Leads" description={`${leads.filter((l) => open.some((s) => s.id === l.stage_id) || !l.stage_id).length} em andamento`} />
+      <PageTitle
+        title="Leads"
+        description={`${leads.filter((l) => open.some((s) => s.id === l.stage_id) || !l.stage_id).length} em andamento`}
+        actions={
+          <>
+            <ButtonLink href="/admin/crm/importar">Importar planilha</ButtonLink>
+            <ButtonLink href="/admin/crm">CRM completo</ButtonLink>
+          </>
+        }
+      />
       <Flash ok={sp.ok} erro={sp.erro} />
       <Tabs
         active={tab}

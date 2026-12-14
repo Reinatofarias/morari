@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { randomUUID } from 'crypto';
-import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, RefreshCw, Sparkles } from 'lucide-react';
 import { actionCreateBlock, actionCreateSession, actionRemoveBlock, actionSyncNow } from '@/app/os/actions';
 import { WeekGrid } from '@/components/os/WeekGrid';
 import { Button, Card, Empty, Flash, inputClass, labelClass, PageTitle, SetupNotice } from '@/components/os/ui';
@@ -9,12 +9,13 @@ import { SITE_URL } from '@/lib/constants';
 import { osHref } from '@/lib/os/config';
 import { ago, whenLabel } from '@/lib/os/format';
 import { blocksBetween, getSettingsSafe, googleBusyBetween, patientOptions, sessionsBetween, syncStatus, workHoursSafe } from '@/lib/os/queries';
+import { parseMatheusCommand } from '@/lib/os/intent';
 import { requireOsSession } from '@/lib/os/server';
-import { addDaysToKey, dateKeyInZone, mondayOfKey, wallTimeToUtc } from '@/lib/os/time';
+import { addDaysToKey, dateKeyInZone, mondayOfKey, overlaps, wallTimeToUtc, type Interval } from '@/lib/os/time';
 
 export const metadata: Metadata = { title: 'Agenda' };
 
-export default async function AgendaPage({ searchParams }: { searchParams: Promise<{ semana?: string; ok?: string; erro?: string }> }) {
+export default async function AgendaPage({ searchParams }: { searchParams: Promise<{ semana?: string; ok?: string; erro?: string; comando?: string }> }) {
   const base = await requireOsSession();
   const sp = await searchParams;
   const settings = await getSettingsSafe();
@@ -51,6 +52,29 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
   const weekLabel = `${monday.split('-').reverse().slice(0, 2).join('/')} a ${addDaysToKey(monday, 6).split('-').reverse().slice(0, 2).join('/')}`;
   const publicLink = `${SITE_URL}/agendar`;
 
+  // Bloqueio por comando: lê o texto, mostra o período e as sessões afetadas, e só bloqueia na confirmação.
+  const commandText = (sp.comando ?? '').trim().slice(0, 300);
+  const parsed = commandText ? parseMatheusCommand(commandText, todayKey) : null;
+  const command = parsed && parsed.ok ? parsed.command : null;
+  let affected: Awaited<ReturnType<typeof sessionsBetween>> = [];
+  if (command) {
+    const ranges: Interval[] = [];
+    if (command.startTime && command.endTime) {
+      for (let key = command.fromKey; key <= command.toKey; key = addDaysToKey(key, 1)) {
+        ranges.push({ start: wallTimeToUtc(key, command.startTime, tz), end: wallTimeToUtc(key, command.endTime, tz) });
+      }
+    } else {
+      ranges.push({ start: wallTimeToUtc(command.fromKey, '00:00', tz), end: wallTimeToUtc(addDaysToKey(command.toKey, 1), '00:00', tz) });
+    }
+    const inPeriod = await sessionsBetween(ranges[0].start, ranges[ranges.length - 1].end);
+    affected = inPeriod.filter(
+      (s) =>
+        ['agendada', 'confirmada', 'proposta'].includes(s.status) &&
+        ranges.some((r) => overlaps(r, { start: new Date(s.startsAt), end: new Date(s.endsAt) })),
+    );
+  }
+  const keyLabel = (k: string) => new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'UTC' }).format(new Date(`${k}T12:00:00Z`));
+
   return (
     <>
       <PageTitle
@@ -71,6 +95,79 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
         }
       />
       <Flash ok={sp.ok} erro={sp.erro} />
+
+      <section className="mb-6 rounded-xl border border-surface-soft bg-surface p-4 os-shadow">
+        <form method="get" className="flex flex-col gap-2 sm:flex-row">
+          <input type="hidden" name="semana" value={monday} />
+          <label className="relative flex-1">
+            <span className="sr-only">Comando para bloquear a agenda</span>
+            <Sparkles aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gold" />
+            <input
+              name="comando"
+              defaultValue={commandText}
+              maxLength={300}
+              autoComplete="off"
+              placeholder="Ex.: Tenho compromisso médico quinta às 10h · Não vou atender na próxima sexta"
+              className={`${inputClass} pl-9`}
+            />
+          </label>
+          <Button variant="secondary">Ver o que muda</Button>
+        </form>
+
+        {parsed && !parsed.ok ? (
+          <p className="mt-3 text-sm text-amber-200">
+            {'question' in parsed ? parsed.question : 'Não reconheci um pedido de bloqueio. Comece com "bloqueia", "tenho compromisso" ou "não vou atender".'}
+          </p>
+        ) : null}
+
+        {command ? (
+          <div className="mt-4 rounded-lg border border-surface-soft bg-background p-4">
+            <p className="text-sm text-ice">
+              <span className="font-semibold">Bloquear </span>
+              {command.fromKey === command.toKey ? keyLabel(command.fromKey) : `de ${keyLabel(command.fromKey)} a ${keyLabel(command.toKey)}`}
+              {command.startTime ? `, das ${command.startTime} às ${command.endTime}` : ', dia inteiro'}
+              {command.reason ? ` · motivo: ${command.reason}` : ''}
+            </p>
+            {command.assumedEnd ? <p className="mt-1 text-xs text-muted-light">Você disse só a hora de início. Considerei 1 hora; ajuste no formulário abaixo se precisar.</p> : null}
+            {affected.length > 0 ? (
+              <div className="mt-3 rounded-lg border border-rose-400/40 bg-rose-400/10 p-3 text-sm text-rose-100">
+                <p className="flex items-center gap-2 font-medium">
+                  <AlertTriangle aria-hidden className="h-4 w-4" /> {affected.length} atendimento(s) neste período
+                </p>
+                <ul className="mt-2 space-y-1">
+                  {affected.map((a) => (
+                    <li key={a.id} className="flex flex-wrap justify-between gap-2">
+                      <span>{a.name}</span>
+                      <span className="font-mono tabular-nums">{whenLabel(a.startsAt, tz, { withWeekday: true })}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-xs">Nada é cancelado. Eles ficam marcados como &quot;Remarcar&quot; e aparecem em Hoje para você escolher novos horários.</p>
+              </div>
+            ) : (
+              <p className="mt-2 text-sm text-emerald-200">Nenhum atendimento é afetado.</p>
+            )}
+            <form action={actionCreateBlock} className="mt-3 flex flex-wrap gap-2">
+              <input type="hidden" name="back" value={`/agenda?semana=${mondayOfKey(command.fromKey)}`} />
+              <input type="hidden" name="date" value={command.fromKey} />
+              <input type="hidden" name="date_to" value={command.toKey} />
+              {command.startTime ? (
+                <>
+                  <input type="hidden" name="from" value={command.startTime} />
+                  <input type="hidden" name="to" value={command.endTime ?? ''} />
+                </>
+              ) : (
+                <input type="hidden" name="all_day" value="on" />
+              )}
+              <input type="hidden" name="reason" value={command.reason ?? ''} />
+              <Button>{affected.length ? 'Bloquear mesmo assim' : 'Confirmar bloqueio'}</Button>
+              <Link href={osHref(base, `/agenda?semana=${monday}`)} className="inline-flex h-9 items-center rounded-lg px-3.5 text-sm text-muted-light hover:text-ice">
+                Cancelar
+              </Link>
+            </form>
+          </div>
+        ) : null}
+      </section>
 
       <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-light">
         <Legend className="border-sky-400/60 bg-sky-400/15" label="Agendada" />
@@ -149,7 +246,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
               <input name="reason" placeholder="Ex.: consulta médica" className={inputClass} />
             </label>
             <Button className="w-full">Bloquear</Button>
-            <p className="text-xs text-muted">Também dá para bloquear pelo WhatsApp: “bloqueia sexta das 14h às 16h”.</p>
+            <p className="text-xs text-muted">Também dá para escrever o pedido no campo do topo da Agenda ou mandar pelo WhatsApp.</p>
           </form>
         </Card>
 

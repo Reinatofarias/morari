@@ -73,6 +73,8 @@ export type BlockCommand = {
   startTime: string | null; // HH:MM; null = dia inteiro
   endTime: string | null;
   reason: string | null;
+  /** Só a hora de início foi dita ("às 10h"): o fim foi suposto como 1 hora depois. */
+  assumedEnd?: boolean;
 };
 
 export type CommandResult =
@@ -109,7 +111,8 @@ function resolveDay(token: string, todayKey: string): string | null {
   if (wdName in WEEKDAYS) {
     const target = WEEKDAYS[wdName];
     const today = weekdayOfKey(todayKey);
-    const delta = (target - today + 7) % 7;
+    let delta = (target - today + 7) % 7;
+    if (delta === 0 && /^(proxima|proximo) /.test(t)) delta = 7;
     return addDaysToKey(todayKey, delta);
   }
   const dm = /^(?:dia )?(\d{1,2})(?:\/(\d{1,2})(?:\/(\d{2,4}))?)?$/.exec(t);
@@ -149,14 +152,27 @@ const TIME_TOKEN = '\\d{1,2}(?:(?:h|:)\\d{0,2})?h?';
 const TIME_MARKED = '\\d{1,2}(?:h\\d{0,2}|:\\d{2}h?)';
 
 export function parseMatheusCommand(text: string, todayKey: string): CommandResult {
-  const t = normalize(text);
-  const verb = /^(?:secretaria[,:]?\s*)?(bloqueia|bloquear|bloqueie|trava|travar|trave|fecha|fechar|feche)\b\s*(?:a |minha )?(?:agenda\s*)?/.exec(t);
-  if (!verb) return { ok: false, notCommand: true };
-  let rest = t.slice(verb[0].length);
-
-  // Motivo opcional depois de "porque", "pra", "para", "motivo:"
+  // Pontuação solta atrapalha a leitura ("16h." ou "sexta,"); ":" e "/" ficam (14:30, 20/12)
+  const t = normalize(text).replace(/[.!?;,]+(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
   let reason: string | null = null;
-  const reasonMatch = /\s(?:porque|pois|motivo:?|pra|para)\s(.+)$/.exec(rest);
+  let rest: string;
+  const verb = /^(?:secretaria[,:]?\s*)?(bloqueia|bloquear|bloqueie|trava|travar|trave|fecha|fechar|feche)\b\s*(?:a |minha )?(?:agenda\s*)?/.exec(t);
+  // Frases de ausência também bloqueiam: "tenho compromisso médico quinta às 10h", "não vou atender sexta"
+  const appointment = /^(?:eu )?(?:tenho|terei|vou ter)\s+(?:um |uma )?(compromisso|consulta|reuniao|viagem|evento)(?:\s+(medico|medica|pessoal|particular|de familia|familiar))?\b\s*/.exec(t);
+  const absence = /^(?:eu )?(?:nao vou atender|nao vou trabalhar|nao atendo|nao vou estar disponivel|vou estar fora|estarei fora|estarei ausente|vou estar ausente)\b\s*/.exec(t);
+  if (verb) {
+    rest = t.slice(verb[0].length);
+  } else if (appointment) {
+    rest = t.slice(appointment[0].length);
+    reason = [appointment[1], appointment[2]].filter(Boolean).join(' ');
+  } else if (absence) {
+    rest = t.slice(absence[0].length);
+  } else {
+    return { ok: false, notCommand: true };
+  }
+
+  // Motivo opcional depois de "porque", "pra", "para", "motivo:
+  const reasonMatch = /(?:^|\s)(?:porque|pois|motivo:?|pra|para)\s(.+)$/.exec(rest);
   if (reasonMatch) {
     reason = reasonMatch[1].trim();
     rest = rest.slice(0, reasonMatch.index);
@@ -166,6 +182,7 @@ export function parseMatheusCommand(text: string, todayKey: string): CommandResu
   // Aceita "das 14h às 16h", "de 9 até 12" e "14:30-16h".
   let startTime: string | null = null;
   let endTime: string | null = null;
+  let assumedEnd = false;
   const withPrefix = new RegExp(`(?:das|de|a partir das)\\s+(${TIME_TOKEN})\\s*(?:as|ate|-)\\s*(?:as\\s+)?(${TIME_TOKEN})(?=\\s|$)`).exec(rest);
   const marked = new RegExp(`(${TIME_MARKED})\\s*(?:as|ate|-)\\s*(?:as\\s+)?(${TIME_MARKED})(?=\\s|$)`).exec(rest);
   const times = withPrefix ?? marked;
@@ -187,10 +204,19 @@ export function parseMatheusCommand(text: string, todayKey: string): CommandResu
     endTime = '23:59';
   } else {
     const lone = new RegExp(`(?:a partir das|depois das|das)\\s+(${TIME_TOKEN})(?=\\s|$)`).exec(rest);
+    // "às 10h": um compromisso pontual. Bloqueia 1 hora e avisa que o fim foi suposto.
+    const at = new RegExp(`(?:^|\\s)(?:as|a)\\s+(${TIME_TOKEN})(?=\\s|$)`).exec(rest);
     if (lone) {
       startTime = parseTime(lone[1]);
       endTime = '23:59';
       rest = rest.replace(lone[0], ' ');
+    } else if (at) {
+      startTime = parseTime(at[1]);
+      if (!startTime) return { ok: false, question: 'Não entendi o horário. Ex.: "das 14h às 16h".' };
+      const [h, m] = startTime.split(':').map(Number);
+      endTime = h >= 23 ? '23:59' : `${pad(h + 1)}:${pad(m)}`;
+      assumedEnd = true;
+      rest = rest.replace(at[0], ' ');
     }
   }
 
@@ -218,5 +244,5 @@ export function parseMatheusCommand(text: string, todayKey: string): CommandResu
   if ((startTime && !endTime) || (!startTime && endTime) || (startTime && endTime && endTime <= startTime)) {
     return { ok: false, question: 'Não entendi o horário. Ex.: "das 14h às 16h".' };
   }
-  return { ok: true, command: { kind: 'bloquear', fromKey, toKey, startTime, endTime, reason } };
+  return { ok: true, command: { kind: 'bloquear', fromKey, toKey, startTime, endTime, reason, ...(assumedEnd ? { assumedEnd } : {}) } };
 }

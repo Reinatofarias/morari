@@ -31,7 +31,7 @@ export function SessionRow({ s, tz, base, back, showDate }: { s: SessionView; tz
           {s.kind === 'diagnostico' ? 'Sessão de diagnóstico' : s.legacy ? 'Agenda antiga' : 'Sessão'} · {s.modality === 'online' ? 'Online' : 'Presencial'}
         </p>
       </div>
-      <StatusBadge status={s.status} conflict={s.needsReschedule} />
+      <StatusBadge status={s.status} conflict={s.needsReschedule} rescheduled={s.rescheduled} />
       {s.meetUrl && active ? (
         <a href={s.meetUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-gold hover:underline">
           <Video aria-hidden className="h-4 w-4" /> Meet

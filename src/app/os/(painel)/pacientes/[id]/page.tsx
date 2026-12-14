@@ -8,6 +8,7 @@ import { formatCents } from '@/lib/os/finance';
 import { phoneLabel, WEEKDAY_NAMES, whenLabel } from '@/lib/os/format';
 import { getSettingsSafe, patientDetail } from '@/lib/os/queries';
 import { FREQUENCY_LABEL, type Frequency } from '@/lib/os/recurrence';
+import { patientStats } from '@/lib/os/patient-stats';
 import { requireOsSession } from '@/lib/os/server';
 import { addDaysToKey, dateKeyInZone } from '@/lib/os/time';
 
@@ -34,10 +35,9 @@ export default async function PacientePage({
   const nextMonth = `${addDaysToKey(thisMonth, 32).slice(0, 7)}-01`;
   const monthName = (c: string) => new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${c}T12:00:00Z`));
 
-  const done = sessions.filter((s) => s.status === 'realizada');
-  const doneMonth = done.filter((s) => dateKeyInZone(new Date(s.startsAt), tz).startsWith(todayKey.slice(0, 7)));
-  const missed = sessions.filter((s) => s.status === 'falta').length;
-  const next = [...sessions].reverse().find((s) => ['agendada', 'confirmada'].includes(s.status) && new Date(s.startsAt) > now);
+  const stats = patientStats(sessions, tz, now);
+  const dayLabel = (iso: string | null) => (iso ? whenLabel(iso, tz, { withWeekday: true }).split(' · ')[0] : '—');
+  const hourLabel = (iso: string | null) => (iso ? whenLabel(iso, tz).split(' · ')[1] : undefined);
   const currentPrice = prices.find((p) => p.valid_from <= todayKey && (!p.valid_to || p.valid_to >= todayKey));
 
   // Linha do tempo agrupada por mês
@@ -59,12 +59,27 @@ export default async function PacientePage({
       />
       <Flash ok={sp.ok} erro={sp.erro} />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Próxima sessão" value={next ? whenLabel(next.startsAt, tz, { withWeekday: true }).split(' · ')[0] : '—'} hint={next ? whenLabel(next.startsAt, tz).split(' · ')[1] : 'nenhuma marcada'} />
-        <Stat label="Realizadas no mês" value={doneMonth.length} />
-        <Stat label="Realizadas no total" value={done.length} hint={missed ? `${missed} falta(s)` : undefined} />
+      <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Próxima sessão" value={dayLabel(stats.next)} hint={stats.next ? hourLabel(stats.next) : 'nenhuma marcada'} />
+        <Stat label="Realizadas no mês" value={stats.thisMonth} hint={`${stats.lastMonth} no mês anterior`} />
+        <Stat label="Realizadas no total" value={stats.total} hint={stats.first ? `desde ${dayLabel(stats.first)}` : 'nenhuma ainda'} />
         <Stat label="Valor vigente" value={currentPrice ? formatCents(currentPrice.amount_cents) : '—'} hint={currentPrice ? (currentPrice.billing_mode === 'assinatura' ? 'assinatura mensal' : 'por sessão') : 'definir valor'} tone="gold" />
       </div>
+      <dl className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-surface-soft bg-surface-soft os-shadow sm:grid-cols-3 lg:grid-cols-6">
+        {[
+          { label: 'Primeiro atendimento', value: dayLabel(stats.first) },
+          { label: 'Última realizada', value: dayLabel(stats.last) },
+          { label: 'Pendentes de registro', value: stats.pending, alert: stats.pending > 0 },
+          { label: 'Remarcadas', value: stats.rescheduled },
+          { label: 'Canceladas', value: stats.cancelled },
+          { label: 'Faltas', value: stats.missed, alert: stats.missed > 0 },
+        ].map((i) => (
+          <div key={i.label} className="bg-surface px-4 py-3">
+            <dt className="text-[11px] font-medium text-muted-light">{i.label}</dt>
+            <dd className={`mt-1 font-mono text-sm font-medium tabular-nums ${i.alert ? 'text-rose-300' : 'text-ice'}`}>{i.value}</dd>
+          </div>
+        ))}
+      </dl>
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
@@ -76,13 +91,15 @@ export default async function PacientePage({
                 {[...byMonth.entries()].map(([month, list]) => {
                   const r = list.filter((s) => s.status === 'realizada').length;
                   const f = list.filter((s) => s.status === 'falta').length;
-                  const c = list.filter((s) => s.status === 'cancelada').length;
+                  const c = list.filter((s) => s.status === 'cancelada' && !s.rescheduled).length;
+                  const m = list.filter((s) => s.rescheduled).length;
                   return (
                     <div key={month}>
                       <div className="mb-2 flex items-baseline justify-between">
                         <h3 className="text-sm font-semibold capitalize text-ice">{monthName(`${month}-01`)}</h3>
                         <p className="text-xs text-muted-light">
                           {r} realizada(s){f ? ` · ${f} falta(s)` : ''}
+                          {m ? ` · ${m} remarcada(s)` : ''}
                           {c ? ` · ${c} cancelada(s)` : ''}
                         </p>
                       </div>
@@ -91,7 +108,7 @@ export default async function PacientePage({
                           <li key={s.id}>
                             <Link href={osHref(base, `/agenda/sessao/${s.id}`)} className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-surface-soft/30">
                               <span className="text-sm tabular-nums text-ice">{whenLabel(s.startsAt, tz, { withWeekday: true })}</span>
-                              <StatusBadge status={s.status} conflict={s.needsReschedule} />
+                              <StatusBadge status={s.status} conflict={s.needsReschedule} rescheduled={s.rescheduled} />
                             </Link>
                           </li>
                         ))}

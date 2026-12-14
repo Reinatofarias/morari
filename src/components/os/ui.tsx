@@ -13,11 +13,13 @@ export const STATUS_STYLE: Record<string, { label: string; className: string }> 
   realizada: { label: 'Realizada', className: 'border-gold/50 bg-gold/10 text-gold' },
   falta: { label: 'Falta', className: 'border-rose-400/40 bg-rose-400/10 text-rose-200' },
   cancelada: { label: 'Cancelada', className: 'border-surface-soft bg-surface-soft/50 text-muted-light' },
+  remarcada: { label: 'Remarcada', className: 'border-amber-400/40 bg-amber-400/10 text-amber-200' },
   conflito: { label: 'Remarcar', className: 'border-rose-500/60 bg-rose-500/15 text-rose-100' },
 };
 
-export function StatusBadge({ status, conflict = false }: { status: string; conflict?: boolean }) {
-  const s = conflict ? STATUS_STYLE.conflito : STATUS_STYLE[status] ?? { label: status, className: 'border-surface-soft text-muted-light' };
+export function StatusBadge({ status, conflict = false, rescheduled = false }: { status: string; conflict?: boolean; rescheduled?: boolean }) {
+  const key = conflict ? 'conflito' : rescheduled ? 'remarcada' : status;
+  const s = STATUS_STYLE[key] ?? { label: status, className: 'border-surface-soft text-muted-light' };
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-medium ${s.className}`}>
       <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />
