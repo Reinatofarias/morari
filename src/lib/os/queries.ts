@@ -332,3 +332,14 @@ export async function innovationsList(): Promise<Innovation[] | null> {
   if (error) return null;
   return (data ?? []) as Innovation[];
 }
+
+/** Últimos avisos do Asaas (cobranças, notas fiscais, transferências, contas, antecipações). */
+export async function recentAsaasEvents(limit = 12) {
+  await assertOsSession();
+  const { data, error } = await getDb()
+    .from('os_asaas_events')
+    .select('id, event, kind, summary, alert, received_at, invoice_id')
+    .order('received_at', { ascending: false })
+    .limit(limit);
+  return error ? [] : (data ?? []);
+}

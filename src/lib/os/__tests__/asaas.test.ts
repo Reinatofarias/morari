@@ -94,3 +94,23 @@ describe('Painel financeiro', () => {
     expect(r.delinquencyRate).toBeCloseTo(500 / 3500);
   });
 });
+
+describe('Asaas: outros eventos', () => {
+  it('traduz nota fiscal, transferência, contas e antecipação', async () => {
+    const { describeAsaasEvent } = await import('../asaas');
+    const nf = describeAsaasEvent({ event: 'INVOICE_AUTHORIZED', invoice: { id: 'inv_1', status: 'AUTHORIZED', payment: 'pay_1', value: 300, number: '42' } });
+    expect(nf).toMatchObject({ kind: 'nota_fiscal', paymentId: 'pay_1', valueCents: 30000, alert: false });
+    expect(nf.summary).toContain('nº 42');
+    const tr = describeAsaasEvent({ event: 'TRANSFER_FAILED', transfer: { id: 't1', value: 900, status: 'FAILED', failReason: 'conta inválida' } });
+    expect(tr).toMatchObject({ kind: 'transferencia', alert: true });
+    expect(tr.summary).toContain('conta inválida');
+    expect(describeAsaasEvent({ event: 'BILL_PAID', bill: { id: 'b1', value: 50, status: 'PAID' } })).toMatchObject({ kind: 'conta', alert: false });
+    expect(describeAsaasEvent({ event: 'RECEIVABLE_ANTICIPATION_DENIED', anticipation: { id: 'a1', netValue: 100, payment: 'pay_9' } })).toMatchObject({
+      kind: 'antecipacao',
+      paymentId: 'pay_9',
+      alert: true,
+    });
+    expect(describeAsaasEvent({ event: 'ACCOUNT_STATUS_UPDATED' }).kind).toBe('outro');
+    expect(describeAsaasEvent({ event: 'PAYMENT_RECEIVED', payment: { id: 'pay_1', value: 12.5, status: 'RECEIVED' } })).toMatchObject({ kind: 'cobranca', valueCents: 1250 });
+  });
+});

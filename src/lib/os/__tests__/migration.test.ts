@@ -157,4 +157,14 @@ describe('migração do OS', () => {
       db.query(`insert into os_invoices (patient_id, competence, total_cents, breakdown, asaas_payment_id) values ($1, '2027-02-01', 1, '{}', 'pay_1')`, [id]),
     ).rejects.toThrow();
   });
+
+  it('fase 2b: registro de eventos do Asaas e nota fiscal (roda duas vezes)', async () => {
+    const sql = readFileSync(join(process.cwd(), 'supabase/migrations/20261215100000_os_asaas_events.sql'), 'utf8');
+    await db.exec(sql);
+    await db.exec(sql);
+    await db.query(`insert into os_asaas_events (event_id, event, kind, summary) values ('evt_1', 'TRANSFER_DONE', 'transferencia', 'ok')`);
+    await expect(db.query(`insert into os_asaas_events (event_id, event, kind, summary) values ('evt_1', 'TRANSFER_DONE', 'transferencia', 'ok')`)).rejects.toThrow();
+    await expect(db.query(`insert into os_asaas_events (event_id, event, kind, summary) values ('evt_2', 'X', 'nada', 'ok')`)).rejects.toThrow();
+    await db.query(`update os_invoices set nf_status = 'AUTHORIZED', nf_pdf_url = 'https://x' where asaas_payment_id = 'pay_1'`);
+  });
 });
