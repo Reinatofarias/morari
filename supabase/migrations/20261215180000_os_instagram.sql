@@ -1,4 +1,4 @@
--- Instagram (API oficial com login do Instagram) e entrada de leads por webhook.
+-- Instagram (API oficial: login unificado da Meta, ou login do Instagram em apps antigos) e entrada de leads por webhook.
 -- Idempotente: pode rodar mais de uma vez.
 
 -- Conta conectada (uma por instalação). O token fica cifrado (AES-256-GCM no servidor).
@@ -7,7 +7,8 @@ CREATE TABLE IF NOT EXISTS public.os_instagram_account (
   ig_user_id text NOT NULL,
   username text,
   token_enc text NOT NULL,
-  token_expires_at timestamptz,
+  api_host text NOT NULL DEFAULT 'graph.facebook.com' CHECK (api_host IN ('graph.facebook.com', 'graph.instagram.com')),
+  token_expires_at timestamptz,             -- vazio = não vence (token de usuário do sistema)
   connected_at timestamptz NOT NULL DEFAULT now(),
   refreshed_at timestamptz
 );
@@ -45,6 +46,7 @@ CREATE INDEX IF NOT EXISTS os_ig_comments_created_idx ON public.os_ig_comments (
 ALTER TABLE public.crm_leads ADD COLUMN IF NOT EXISTS linkedin_url text;
 ALTER TABLE public.crm_leads ADD COLUMN IF NOT EXISTS instagram text;
 CREATE INDEX IF NOT EXISTS crm_leads_linkedin_idx ON public.crm_leads (linkedin_url);
+ALTER TABLE public.os_instagram_account ADD COLUMN IF NOT EXISTS api_host text NOT NULL DEFAULT 'graph.facebook.com';
 CREATE INDEX IF NOT EXISTS crm_leads_instagram_idx ON public.crm_leads (instagram);
 
 ALTER TABLE public.os_instagram_account ENABLE ROW LEVEL SECURITY;

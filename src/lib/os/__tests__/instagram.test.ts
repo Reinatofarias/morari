@@ -1,6 +1,6 @@
 import { createHmac } from 'crypto';
 import { describe, expect, it } from 'vitest';
-import { fillTemplate, matchRule, parseInstagramWebhook, verifyInstagramSignature, type IgRule } from '../instagram';
+import { fillTemplate, hostForToken, matchRule, parseInstagramWebhook, verifyInstagramSignature, type IgRule } from '../instagram';
 import { parseInboundLead } from '../leads-inbound';
 
 const rule = (over: Partial<IgRule> = {}): IgRule => ({
@@ -56,6 +56,11 @@ describe('instagram', () => {
     expect(matchRule([rule({ keywords: ['ansiedade'] })], { text: 'Ansiedáde', mediaId: 'x' })?.id).toBe('r1');
     expect(matchRule([rule({ media_id: 'm1' })], { text: 'guia', mediaId: 'm2' })).toBeNull();
     expect(matchRule([rule({ enabled: false })], { text: 'guia', mediaId: 'x' })).toBeNull();
+  });
+
+  it('escolhe o servidor pelo tipo de token', () => {
+    expect(hostForToken('IGAAabc')).toBe('graph.instagram.com');
+    expect(hostForToken('EAAGabc')).toBe('graph.facebook.com');
   });
 
   it('preenche {nome}', () => {

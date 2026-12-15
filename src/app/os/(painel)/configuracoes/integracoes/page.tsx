@@ -119,11 +119,11 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Status ok={ig.appSecret} label="App da Meta" hint={ig.appSecret ? 'INSTAGRAM_APP_SECRET configurado no Vercel.' : 'Falta colocar INSTAGRAM_APP_SECRET no Vercel.'} />
+        <Status ok={ig.appSecret} label="App da Meta" hint={ig.appSecret ? 'Chave secreta do app configurada no Vercel.' : 'Falta colocar INSTAGRAM_APP_SECRET (chave secreta do app) no Vercel.'} />
         <Status
           ok={ig.connected}
           label="Conta do Instagram"
-          hint={ig.connected ? `@${ig.username ?? 'conectada'}${ig.expiresAt ? ` · token renova sozinho (válido até ${new Date(ig.expiresAt).toLocaleDateString('pt-BR')})` : ''}` : 'Ainda não conectada.'}
+          hint={ig.connected ? `@${ig.username ?? 'conectada'}${ig.expiresAt ? ` · token renova sozinho (válido até ${new Date(ig.expiresAt).toLocaleDateString('pt-BR')})` : ' · token sem vencimento'}` : 'Ainda não conectada.'}
         />
         <Status ok={Boolean(leadsToken)} label="Entrada de leads (Waalaxy, n8n)" hint={leadsToken ? 'Endereço pronto, veja abaixo.' : 'Falta OS_LEADS_WEBHOOK_TOKEN no Vercel.'} />
       </div>
@@ -131,7 +131,7 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card title="1. Conectar o Instagram" action={<AtSign aria-hidden className="h-4 w-4 text-muted" />}>
           <div className="space-y-4">
-            <p className="text-sm text-muted-light">No painel do app da Meta, em Instagram → Configuração da API, cole os dois dados abaixo na parte de Webhooks e marque os campos comments e messages.</p>
+            <p className="text-sm text-muted-light">No painel do app da Meta (caso de uso do Instagram → Configurar webhooks), cole os dois dados abaixo, clique em Verificar e salvar e marque os campos comments e messages.</p>
             <Copy label="URL de retorno (callback)" value={`${base}/api/os/instagram/webhook`} />
             <Copy label="Token de verificação" value={ig.verifyToken ?? 'Falta INSTAGRAM_VERIFY_TOKEN no Vercel'} />
             {ig.connected ? (
@@ -141,13 +141,17 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
             ) : (
               <form action={actionConnectInstagram} className="space-y-2">
                 <label className="block">
-                  <span className={labelClass}>Token de acesso (botão &quot;Gerar token&quot; no painel da Meta)</span>
+                  <span className={labelClass}>Token do usuário do sistema (BM → Usuários do sistema → Gerar token)</span>
                   <input name="token" type="password" autoComplete="off" required className={`${inputClass} mt-1 font-mono text-xs`} />
+                </label>
+                <label className="block">
+                  <span className={labelClass}>ID da conta do Instagram (se o OS não achar sozinho)</span>
+                  <input name="account_id" inputMode="numeric" placeholder="Ex.: 17841400000000000" className={`${inputClass} mt-1 font-mono text-xs`} />
                 </label>
                 <Button type="submit" variant="primary">
                   Conectar Instagram
                 </Button>
-                <p className="text-xs text-muted">O token fica cifrado no banco e não aparece de novo. O OS renova antes de vencer.</p>
+                <p className="text-xs text-muted">O token fica cifrado no banco e não aparece de novo.</p>
               </form>
             )}
           </div>

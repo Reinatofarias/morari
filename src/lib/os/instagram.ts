@@ -1,8 +1,10 @@
 import 'server-only';
-// Instagram pela API oficial (Instagram API com login do Instagram, graph.instagram.com).
+// Instagram pela API oficial da Meta.
 //
-// * O token da conta é colado uma vez em Configurações → Integrações, fica cifrado no banco
-//   e é renovado sozinho pela rotina (dura 60 dias).
+// * Apps novos usam o login unificado (graph.facebook.com) com token de usuário do sistema
+//   do portfólio empresarial (BM), que não vence. Tokens do login do Instagram (começam com "IG",
+//   graph.instagram.com) também funcionam e são renovados pela rotina (duram 60 dias).
+// * O token é colado uma vez em Configurações → Integrações e fica cifrado no banco.
 // * O webhook confere a assinatura X-Hub-Signature-256 com INSTAGRAM_APP_SECRET.
 // * Comentário com palavra-chave → uma resposta privada (DM) por comentário, regra da Meta.
 // * DMs: o OS só responde dentro de 24h da última mensagem da pessoa.
@@ -10,7 +12,13 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import { decryptClinical, encryptClinical } from './clinical-crypto';
 import { getDb } from './db';
 
-export const IG_GRAPH = 'https://graph.instagram.com/v27.0';
+const API_VERSION = 'v27.0';
+export type IgHost = 'graph.facebook.com' | 'graph.instagram.com';
+
+/** Tokens do login do Instagram começam com "IG"; os demais são da Meta (login unificado). */
+export function hostForToken(token: string): IgHost {
+  return token.startsWith('IG') ? 'graph.instagram.com' : 'graph.facebook.com';
+}
 
 export function instagramAppSecret(): string | null {
   return process.env.INSTAGRAM_APP_SECRET?.trim() || null;
@@ -31,13 +39,19 @@ export function verifyInstagramSignature(rawBody: string, header: string | null,
 // ---------------------------------------------------------------------------
 // Conta conectada
 // ---------------------------------------------------------------------------
-export type InstagramAccount = { igUserId: string; username: string | null; token: string; expiresAt: string | null };
+export type InstagramAccount = { igUserId: string; username: string | null; token: string; expiresAt: string | null; host: IgHost };
 
 export async function getInstagramAccount(): Promise<InstagramAccount | null> {
   const { data, error } = await getDb().from('os_instagram_account').select('*').eq('id', 1).maybeSingle();
   if (error || !data) return null;
   try {
-    return { igUserId: data.ig_user_id, username: data.username, token: decryptClinical<string>(data.token_enc), expiresAt: data.token_expires_at };
+    return {
+      igUserId: data.ig_user_id,
+      username: data.username,
+      token: decryptClinical<string>(data.token_enc),
+      expiresAt: data.token_expires_at,
+      host: data.api_host === 'graph.instagram.com' ? 'graph.instagram.com' : 'graph.facebook.com',
+    };
   } catch {
     return null;
   }
@@ -55,8 +69,8 @@ export async function instagramStatus() {
   };
 }
 
-async function igFetch(path: string, token: string, init: RequestInit = {}) {
-  const url = path.startsWith('http') ? path : `${IG_GRAPH}${path}`;
+async function igFetch(host: IgHost, path: string, token: string, init: RequestInit = {}) {
+  const url = path.startsWith('http') ? path : `https://${host}/${API_VERSION}${path}`;
   const res = await fetch(url, {
     ...init,
     headers: { Authorization: `Bearer ${token}`, ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...(init.headers ?? {}) },
@@ -71,34 +85,58 @@ async function igFetch(path: string, token: string, init: RequestInit = {}) {
 }
 
 /**
- * Conecta a conta com um token gerado no painel da Meta (Instagram → Configuração da API
- * com login do Instagram → Gerar token). Lê a conta, inscreve os webhooks e guarda o token cifrado.
+ * Conecta a conta com o token colado em Configurações.
+ * Login unificado: token de usuário do sistema do BM (não vence) e o ID da conta do Instagram,
+ * descoberto sozinho quando possível. Login do Instagram (apps antigos): token "IG...", 60 dias.
  */
-export async function connectInstagram(rawToken: string): Promise<{ username: string | null }> {
+export async function connectInstagram(rawToken: string, rawAccountId = ''): Promise<{ username: string | null }> {
   const token = rawToken.trim();
   if (token.length < 40) throw new Error('Esse token parece incompleto.');
-  const me = await igFetch('/me?fields=user_id,username', token);
-  const igUserId = String(me.user_id ?? me.id ?? '');
-  if (!igUserId) throw new Error('A Meta não devolveu o ID da conta.');
-  // Inscreve a conta nos campos do app (o app precisa ter comments e messages marcados no painel)
-  await igFetch(`/me/subscribed_apps?subscribed_fields=comments,messages`, token, { method: 'POST' });
-  // Troca por um token renovado (60 dias), se possível
+  const host = hostForToken(token);
+  let igUserId = rawAccountId.replace(/\D/g, '');
+  let username: string | null = null;
   let finalToken = token;
-  let expiresAt: string | null = new Date(Date.now() + 55 * 86400000).toISOString();
-  try {
-    const r = await igFetch(`https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(token)}`, token);
-    if (typeof r.access_token === 'string') {
-      finalToken = r.access_token;
-      if (typeof r.expires_in === 'number') expiresAt = new Date(Date.now() + r.expires_in * 1000).toISOString();
+  let expiresAt: string | null = null;
+
+  if (host === 'graph.instagram.com') {
+    const me = await igFetch(host, '/me?fields=user_id,username', token);
+    igUserId = String(me.user_id ?? me.id ?? '');
+    username = (me.username as string) ?? null;
+    expiresAt = new Date(Date.now() + 55 * 86400000).toISOString();
+    try {
+      const r = await igFetch(host, `https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(token)}`, token);
+      if (typeof r.access_token === 'string') {
+        finalToken = r.access_token;
+        if (typeof r.expires_in === 'number') expiresAt = new Date(Date.now() + r.expires_in * 1000).toISOString();
+      }
+    } catch {
+      /* token novo demais para renovar: fica o original */
     }
-  } catch {
-    /* token novo demais para renovar: fica o original */
+  } else {
+    if (!igUserId) {
+      try {
+        const r = await igFetch(host, '/me/assigned_instagram_accounts?fields=id,username', token);
+        const first = Array.isArray(r.data) ? (r.data[0] as { id?: string; username?: string } | undefined) : undefined;
+        igUserId = first?.id ? String(first.id) : '';
+        username = first?.username ?? null;
+      } catch {
+        /* sem descoberta automática: pede o ID */
+      }
+    }
+    if (!igUserId) throw new Error('Não achei a conta do Instagram por este token. Cole também o ID da conta do Instagram (no BM: Contas → Contas do Instagram).');
+    const acc = await igFetch(host, `/${igUserId}?fields=id,username`, token);
+    username = (acc.username as string) ?? username;
   }
+  if (!igUserId) throw new Error('A Meta não devolveu o ID da conta.');
+
+  // Inscreve a conta nos webhooks do app (comments e messages precisam estar marcados no painel)
+  await igFetch(host, `/${host === 'graph.instagram.com' ? 'me' : igUserId}/subscribed_apps?subscribed_fields=comments,messages`, token, { method: 'POST' });
+
   const { error } = await getDb()
     .from('os_instagram_account')
-    .upsert({ id: 1, ig_user_id: igUserId, username: (me.username as string) ?? null, token_enc: encryptClinical(finalToken), token_expires_at: expiresAt, connected_at: new Date().toISOString() });
+    .upsert({ id: 1, ig_user_id: igUserId, username, token_enc: encryptClinical(finalToken), api_host: host, token_expires_at: expiresAt, connected_at: new Date().toISOString() });
   if (error) throw new Error(`Não consegui salvar a conexão (${error.message}). O SQL do Instagram já rodou?`);
-  return { username: (me.username as string) ?? null };
+  return { username };
 }
 
 export async function disconnectInstagram() {
@@ -109,8 +147,9 @@ export async function disconnectInstagram() {
 export async function refreshInstagramTokenIfDue(now = new Date()): Promise<string> {
   const acc = await getInstagramAccount();
   if (!acc) return 'nao_conectado';
+  if (acc.host !== 'graph.instagram.com' || !acc.expiresAt) return 'nao_vence';
   if (acc.expiresAt && new Date(acc.expiresAt).getTime() - now.getTime() > 20 * 86400000) return 'em_dia';
-  const r = await igFetch(`https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(acc.token)}`, acc.token);
+  const r = await igFetch(acc.host, `https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(acc.token)}`, acc.token);
   if (typeof r.access_token !== 'string') return 'sem_token_novo';
   const expiresAt = new Date(now.getTime() + (typeof r.expires_in === 'number' ? r.expires_in : 60 * 86400) * 1000).toISOString();
   await getDb()
@@ -135,7 +174,7 @@ async function withAccount<T>(fn: (acc: InstagramAccount) => Promise<T>): Promis
 export async function igSendText(recipientId: string, text: string): Promise<SendResult> {
   return withAccount(async (acc) => {
     try {
-      const r = await igFetch(`/${acc.igUserId}/messages`, acc.token, { method: 'POST', body: JSON.stringify({ recipient: { id: recipientId }, message: { text: text.slice(0, 990) } }) });
+      const r = await igFetch(acc.host, `/${acc.igUserId}/messages`, acc.token, { method: 'POST', body: JSON.stringify({ recipient: { id: recipientId }, message: { text: text.slice(0, 990) } }) });
       return { ok: true as const, externalId: (r.message_id as string) ?? null };
     } catch (e) {
       return { ok: false as const, error: (e as Error).message };
@@ -147,7 +186,7 @@ export async function igSendText(recipientId: string, text: string): Promise<Sen
 export async function igPrivateReply(commentId: string, text: string): Promise<SendResult> {
   return withAccount(async (acc) => {
     try {
-      const r = await igFetch(`/${acc.igUserId}/messages`, acc.token, { method: 'POST', body: JSON.stringify({ recipient: { comment_id: commentId }, message: { text: text.slice(0, 990) } }) });
+      const r = await igFetch(acc.host, `/${acc.igUserId}/messages`, acc.token, { method: 'POST', body: JSON.stringify({ recipient: { comment_id: commentId }, message: { text: text.slice(0, 990) } }) });
       return { ok: true as const, externalId: (r.message_id as string) ?? null };
     } catch (e) {
       return { ok: false as const, error: (e as Error).message };
@@ -159,7 +198,7 @@ export async function igPrivateReply(commentId: string, text: string): Promise<S
 export async function igPublicReply(commentId: string, text: string): Promise<SendResult> {
   return withAccount(async (acc) => {
     try {
-      const r = await igFetch(`/${commentId}/replies?message=${encodeURIComponent(text.slice(0, 300))}`, acc.token, { method: 'POST' });
+      const r = await igFetch(acc.host, `/${commentId}/replies?message=${encodeURIComponent(text.slice(0, 300))}`, acc.token, { method: 'POST' });
       return { ok: true as const, externalId: (r.id as string) ?? null };
     } catch (e) {
       return { ok: false as const, error: (e as Error).message };
@@ -172,7 +211,7 @@ export async function igUserProfile(igsid: string): Promise<{ username: string |
   const acc = await getInstagramAccount();
   if (!acc) return { username: null, name: null, avatar: null };
   try {
-    const r = await igFetch(`/${encodeURIComponent(igsid)}?fields=username,name,profile_pic`, acc.token);
+    const r = await igFetch(acc.host, `/${encodeURIComponent(igsid)}?fields=username,name,profile_pic`, acc.token);
     const pic = typeof r.profile_pic === 'string' && r.profile_pic.startsWith('https://') ? r.profile_pic : null;
     return { username: (r.username as string) ?? null, name: (r.name as string) ?? null, avatar: pic };
   } catch {

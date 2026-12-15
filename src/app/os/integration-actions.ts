@@ -21,7 +21,7 @@ export async function actionConnectInstagram(form: FormData) {
   await assertOsSession();
   let msg: string;
   try {
-    const r = await connectInstagram(str(form, 'token'));
+    const r = await connectInstagram(str(form, 'token'), str(form, 'account_id'));
     await audit('matheus', 'instagram_conectado', 'instagram', r.username ?? '');
     msg = `Instagram conectado${r.username ? `: @${r.username}` : ''}.`;
   } catch (e) {
