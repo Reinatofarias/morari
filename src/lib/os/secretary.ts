@@ -36,8 +36,9 @@ type ConversationState =
   | { pending: 'qual_sessao'; sessionIds: string[]; expiresAt: string }
   | { pending: 'confirmar_cancelamento'; sessionId: string; expiresAt: string };
 
-type Conversation = {
+export type Conversation = {
   id: string;
+  channel?: string;
   external_id: string;
   display_name: string | null;
   patient_id: string | null;
@@ -74,6 +75,24 @@ export async function deliverMessage(conversationId: string, body: string, autho
     id = data!.id as string;
   }
 
+  if (conv.channel === 'instagram') {
+    // Instagram: só dentro de 24h da última mensagem da pessoa
+    const open = conv.last_inbound_at && Date.now() - new Date(conv.last_inbound_at).getTime() < 24 * 3600000 - 5 * 60000;
+    if (!open) {
+      await db.from('os_messages').update({ status: 'falhou', error: 'fora_da_janela_24h' }).eq('id', id);
+      return { ok: false as const, error: 'No Instagram só dá para responder até 24h depois da última mensagem da pessoa.' };
+    }
+    const { igSendText } = await import('./instagram');
+    const ig = await igSendText(conv.external_id, body);
+    if (ig.ok) {
+      await db.from('os_messages').update({ status: 'enviada', external_id: ig.externalId, send_attempts: 1 }).eq('id', id);
+      await db.from('os_conversations').update({ last_message_at: new Date().toISOString(), needs_reply: false }).eq('id', conversationId);
+      await setPreview(conversationId, body);
+      return { ok: true as const };
+    }
+    await db.from('os_messages').update({ status: 'falhou', error: ig.error, send_attempts: 1 }).eq('id', id);
+    return { ok: false as const, error: ig.error };
+  }
   if (conv.channel !== 'whatsapp') {
     await db.from('os_messages').update({ status: 'falhou', error: 'canal_sem_envio_automatico' }).eq('id', id);
     return { ok: false as const, error: 'Este canal ainda não envia pelo OS.' };
@@ -540,7 +559,7 @@ async function handoff(conv: Conversation, pauseHours: number, reason: string, a
 }
 
 /** Tenta atender com o agente de IA. Devolve true se o agente cuidou da mensagem. */
-async function tryAgent(conv: Conversation, text: string, settings: OsSettings): Promise<boolean> {
+export async function tryAgent(conv: Conversation, text: string, settings: OsSettings): Promise<boolean> {
   const r = await runAgent(conv, settings, text);
   if (r.kind === 'nao_atende') return false;
   const db = getDb();

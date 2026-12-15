@@ -217,4 +217,20 @@ describe('migração do OS', () => {
     const c = await db.query<{ tags: string[]; pinned: boolean }>(`insert into os_conversations (channel, external_id) values ('whatsapp', '+5500000000001') returning tags, pinned`);
     expect(c.rows[0]).toEqual({ tags: [], pinned: false });
   });
+  it('instagram: conta única, regras, comentários e campos novos do lead (roda duas vezes)', async () => {
+    const crm = readFileSync(join(process.cwd(), 'supabase/migrations/20261007150000_create_crm_schema.sql'), 'utf8');
+    await db.exec(`do $$ begin create role service_role; exception when duplicate_object then null; end $$;`);
+    await db.exec(crm);
+    const sql = readFileSync(join(process.cwd(), 'supabase/migrations/20261215180000_os_instagram.sql'), 'utf8');
+    await db.exec(sql);
+    await db.exec(sql);
+    await db.query(`insert into os_instagram_account (ig_user_id, token_enc) values ('1', 'x')`);
+    await expect(db.query(`insert into os_instagram_account (id, ig_user_id, token_enc) values (2, '2', 'y')`)).rejects.toThrow();
+    const r = await db.query<{ id: string }>(`insert into os_ig_rules (name, keywords, dm_text) values ('Guia', '{guia}', 'Oi! Aqui está o link.') returning id`);
+    await expect(db.query(`insert into os_ig_rules (name, dm_text) values ('Vazia', '')`)).rejects.toThrow();
+    await db.query(`insert into os_ig_comments (comment_id, rule_id, status) values ('c1', $1, 'respondido')`, [r.rows[0].id]);
+    await expect(db.query(`insert into os_ig_comments (comment_id, status) values ('c1', 'respondido')`)).rejects.toThrow();
+    await expect(db.query(`insert into os_ig_comments (comment_id, status) values ('c2', 'outro')`)).rejects.toThrow();
+    await db.query(`insert into crm_leads (name, linkedin_url, instagram) values ('Lead', 'https://linkedin.com/in/x', 'fulano')`);
+  });
 });

@@ -127,6 +127,17 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
           {isEvolutionConfigured() ? <WhatsappPanel base={base} connect={sp.whatsapp === 'conectar'} /> : null}
 
           <Card
+            title="Instagram e integrações"
+            action={
+              <Link href={osHref(base, '/configuracoes/integracoes')} className="text-xs font-medium text-gold hover:underline">
+                Configurar
+              </Link>
+            }
+          >
+            <p className="text-sm text-muted-light">Comentário com palavra-chave vira DM automática, o Direct cai em Conversas e os leads do Waalaxy e do n8n chegam sozinhos em Leads.</p>
+          </Card>
+
+          <Card
             title="Agentes de IA"
             action={
               <Link href={osHref(base, '/configuracoes/agentes')} className="text-xs font-medium text-gold hover:underline">

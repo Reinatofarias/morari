@@ -83,6 +83,7 @@ export function isWithinHours(agent: Pick<Agent, 'active_days' | 'active_from' |
 
 export type AgentConversation = {
   id: string;
+  channel?: string;
   external_id: string;
   display_name: string | null;
   patient_id: string | null;
@@ -149,9 +150,12 @@ export function buildSystemPrompt(agent: Agent, conv: AgentConversation, setting
     `Agora é ${formatDateLong(now, tz)}, ${timeInZone(now, tz)} (fuso ${tz}).`,
     `Você está falando com ${quem}${conv.display_name ? `, chamado(a) ${conv.display_name.split(' ')[0]}` : ''}.`,
     `Sessões de ${settings.sessionMinutes} minutos.`,
+    ...(conv.channel === 'instagram'
+      ? ['A conversa é pelo Direct do Instagram. Para marcar horário, convide a pessoa a chamar no WhatsApp do consultório (use o link ou número das informações acima).']
+      : []),
     '',
     '## Regras que valem sempre',
-    '- Responda em português do Brasil, em no máximo 3 frases curtas, como numa conversa de WhatsApp. Sem markdown.',
+    '- Responda em português do Brasil, em no máximo 3 frases curtas, como numa conversa de WhatsApp ou Direct. Sem markdown.',
     `- Nunca dê orientação clínica, diagnóstico ou opinião sobre sintomas. Isso é com o profissional (${BRAND.professional}).`,
     '- Nunca invente horários, valores, endereços ou fatos. Use as ferramentas e as informações acima.',
     '- Para marcar, ofereça no máximo 3 horários reais da ferramenta e só peça o agendamento depois que a pessoa escolher.',
@@ -228,7 +232,7 @@ export async function runAgent(conv: AgentConversation, settings: OsSettings, la
       },
     });
   }
-  if (allowed.has('pedir_agendamento')) {
+  if (allowed.has('pedir_agendamento') && (conv.channel ?? 'whatsapp') === 'whatsapp') {
     tools.pedir_agendamento = tool({
       description: 'Registra o horário escolhido pela pessoa. Passe o "inicio" exato de um horário devolvido por ver_horarios.',
       inputSchema: z.object({ inicio: z.string().describe('ISO do início, igual ao de ver_horarios') }),

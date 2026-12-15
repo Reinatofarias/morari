@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Archive, ArchiveRestore, Bot, Check, CheckCheck, Clock, Hand, Pin, PinOff, Search, Tag, TriangleAlert, UserRound } from 'lucide-react';
+import { Archive, ArchiveRestore, Bot, Camera, Check, CheckCheck, Clock, Hand, Pin, PinOff, Search, Tag, TriangleAlert, UserRound } from 'lucide-react';
 import {
   actionApproveDraft,
   actionConversationFlag,
@@ -34,6 +34,10 @@ type Filter = (typeof FILTERS)[number][0];
 
 function nameOf(c: Pick<ConversationItem, 'display_name' | 'external_id'>) {
   return c.display_name || phoneLabel(c.external_id);
+}
+
+function channelLabel(c: Pick<ConversationItem, 'channel' | 'external_id'>) {
+  return c.channel === 'instagram' ? 'Instagram Direct' : phoneLabel(c.external_id);
 }
 
 function listTime(iso: string | null, tz: string, todayKey: string) {
@@ -96,7 +100,11 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
 
   const selected = all.find((c) => c.id === sp.c) ?? null;
   const messages = selected ? await conversationMessages(selected.id) : [];
-  const windowOpen = selected ? isWindowOpen(selected.last_inbound_at) : false;
+  const windowOpen = selected
+    ? selected.channel === 'instagram'
+      ? Boolean(selected.last_inbound_at && now.getTime() - new Date(selected.last_inbound_at).getTime() < 24 * 3600000 - 5 * 60000)
+      : isWindowOpen(selected.last_inbound_at)
+    : false;
   const pending = all.filter((c) => c.needs_reply && !c.archived).length;
   const link = (extra: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
@@ -168,7 +176,12 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
                       href={link({ c: c.id })}
                       className={`flex items-center gap-3 px-3 py-2.5 transition-colors ${active ? 'bg-surface-soft/70' : 'hover:bg-surface-soft/40'}`}
                     >
-                      <Avatar name={nameOf(c)} url={c.avatar_url} />
+                      <span className="relative shrink-0">
+                        <Avatar name={nameOf(c)} url={c.avatar_url} />
+                        {c.channel === 'instagram' ? (
+                          <Camera aria-label="Instagram" className="absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full bg-surface p-0.5 text-pink-400" />
+                        ) : null}
+                      </span>
                       <span className="min-w-0 flex-1 border-b border-surface-soft/60 pb-2.5">
                         <span className="flex items-baseline justify-between gap-2">
                           <span className={`truncate text-[15px] ${unread ? 'font-semibold text-ice' : 'font-medium text-ice'}`}>{nameOf(c)}</span>
@@ -215,7 +228,7 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-ice">{nameOf(selected)}</p>
                   <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-light">
-                    <span>{phoneLabel(selected.external_id)}</span>
+                    <span>{channelLabel(selected)}</span>
                     <span aria-hidden>·</span>
                     {selected.patient_id ? (
                       <Link href={osHref(base, `/pacientes/${selected.patient_id}`)} className="text-gold hover:underline">

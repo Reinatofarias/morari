@@ -5,6 +5,7 @@ import { ensureWatch, flagConflicts, isGoogleConfigured, syncCalendar, watchedCa
 import { sendReminders } from '@/lib/os/secretary';
 import { notifyUpcomingSessions } from '@/lib/os/push';
 import { dailySummaryIfDue } from '@/lib/os/notify-pro';
+import { refreshInstagramTokenIfDue } from '@/lib/os/instagram';
 
 // Rotina periódica. Chamada a cada 5 min pelo pg_cron do Supabase e a cada 15 min
 // pelo Vercel Schedules (vercel.json, "os-cron"; o plano Hobby não permite menos)
@@ -68,6 +69,13 @@ async function run(request: Request) {
     report.resumo_diario = await dailySummaryIfDue();
   } catch (error) {
     report.resumo_diario = (error as Error).message;
+  }
+
+  // 7. Token do Instagram: renova antes de vencer (60 dias)
+  try {
+    report.instagram = await refreshInstagramTokenIfDue();
+  } catch (error) {
+    report.instagram = (error as Error).message;
   }
 
   return NextResponse.json({ ok: true, report });
