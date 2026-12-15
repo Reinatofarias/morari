@@ -201,4 +201,20 @@ describe('migração do OS', () => {
     await db.query(`insert into os_push_log (key) values ('sessao:1')`);
     await expect(db.query(`insert into os_push_log (key) values ('sessao:1')`)).rejects.toThrow();
   });
+  it('agentes: 4 agentes desligados, colunas novas e opções do assistente (roda duas vezes)', async () => {
+    const sql = readFileSync(join(process.cwd(), 'supabase/migrations/20261215160000_os_agents.sql'), 'utf8');
+    await db.exec(sql);
+    await db.query(`update os_agents set instructions = 'editado' where slug = 'secretaria'`);
+    await db.exec(sql);
+    const r = await db.query<{ slug: string; enabled: boolean; instructions: string }>(`select slug, enabled, instructions from os_agents order by slug`);
+    expect(r.rows.map((x) => x.slug)).toEqual(['assistente', 'prospeccao', 'recepcao', 'secretaria']);
+    expect(r.rows.every((x) => !x.enabled)).toBe(true);
+    expect(r.rows.find((x) => x.slug === 'secretaria')?.instructions).toBe('editado'); // não sobrescreve
+    await expect(db.query(`update os_agents set mode = 'turbo' where slug = 'secretaria'`)).rejects.toThrow();
+    await expect(db.query(`update os_agents set api_key_env = 'DATABASE_URL' where slug = 'secretaria'`)).rejects.toThrow();
+    await db.query(`update os_settings set assistant_daily_summary_at = '07:00' where id = 1`);
+    await expect(db.query(`update os_settings set assistant_daily_summary_at = '7h' where id = 1`)).rejects.toThrow();
+    const c = await db.query<{ tags: string[]; pinned: boolean }>(`insert into os_conversations (channel, external_id) values ('whatsapp', '+5500000000001') returning tags, pinned`);
+    expect(c.rows[0]).toEqual({ tags: [], pinned: false });
+  });
 });

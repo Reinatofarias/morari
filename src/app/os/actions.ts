@@ -204,6 +204,8 @@ export async function actionSendMessage(form: FormData) {
   const backTo = `/conversas?c=${conversationId}`;
   if (!body) await back(backTo, 'Escreva a mensagem.', 'erro');
   const res = await deliverMessage(conversationId, body, 'matheus');
+  // Humano respondeu: o agente de IA pausa nesta conversa (ignora se a coluna ainda não existe)
+  if (res.ok) await pauseAgent(conversationId);
   refresh();
   if (!res.ok) await back(backTo, res.error, 'erro');
   await back(backTo, 'Enviada.');
@@ -225,6 +227,83 @@ export async function actionMarkRead(form: FormData) {
   await getDb().from('os_conversations').update({ unread_count: 0, needs_reply: false }).eq('id', id);
   refresh();
   await back(`/conversas?c=${id}`, 'Marcada como resolvida.');
+}
+
+async function pauseAgent(conversationId: string, fixedHours?: number) {
+  const db = getDb();
+  let pause = fixedHours;
+  if (pause === undefined) {
+    const { data } = await db.from('os_agents').select('human_pause_hours').eq('enabled', true).limit(1).maybeSingle();
+    pause = data?.human_pause_hours ?? 12;
+  }
+  const hours = Math.max(pause ?? 12, 1);
+  await db
+    .from('os_conversations')
+    .update({ human_until: new Date(Date.now() + hours * 3600000).toISOString(), agent_replies: 0 })
+    .eq('id', conversationId);
+}
+
+/** Assumir a conversa (o agente para de responder) ou devolver para o agente. */
+export async function actionTakeOver(form: FormData) {
+  await assertOsSession();
+  const id = str(form, 'conversation_id');
+  const take = str(form, 'take') === '1';
+  if (take) await pauseAgent(id, 24 * 7);
+  else await getDb().from('os_conversations').update({ human_until: null, agent_replies: 0, secretary_enabled: true }).eq('id', id);
+  await audit('matheus', take ? 'assumiu_conversa' : 'devolveu_ao_agente', 'conversa', id);
+  refresh();
+  await back(`/conversas?c=${id}`, take ? 'Você assumiu a conversa. O agente não responde até você devolver.' : 'Conversa devolvida ao agente.');
+}
+
+export async function actionConversationFlag(form: FormData) {
+  await assertOsSession();
+  const id = str(form, 'conversation_id');
+  const field = str(form, 'field');
+  const value = str(form, 'value') === '1';
+  if (field !== 'pinned' && field !== 'archived') await back(`/conversas?c=${id}`, 'Ação inválida.', 'erro');
+  await getDb().from('os_conversations').update({ [field]: value }).eq('id', id);
+  refresh();
+  await back(field === 'archived' && value ? '/conversas' : `/conversas?c=${id}`, field === 'pinned' ? (value ? 'Conversa fixada.' : 'Conversa desafixada.') : value ? 'Conversa arquivada.' : 'Conversa desarquivada.');
+}
+
+export async function actionConversationTags(form: FormData) {
+  await assertOsSession();
+  const id = str(form, 'conversation_id');
+  const tags = str(form, 'tags')
+    .split(',')
+    .map((t) => t.trim().toLowerCase())
+    .filter(Boolean)
+    .slice(0, 8);
+  await getDb().from('os_conversations').update({ tags }).eq('id', id);
+  refresh();
+  await back(`/conversas?c=${id}`, 'Etiquetas salvas.');
+}
+
+/** Aprova (e envia) um rascunho do agente direto da conversa. */
+export async function actionApproveDraft(form: FormData) {
+  await assertOsSession();
+  const conversationId = str(form, 'conversation_id');
+  const messageId = str(form, 'message_id');
+  const { data: task } = await getDb().from('os_tasks').select('id').eq('message_id', messageId).eq('status', 'aberta').maybeSingle();
+  try {
+    if (!task) throw new Error('pendencia_nao_encontrada');
+    await approveTask(task.id, str(form, 'reply') || undefined);
+  } catch (e) {
+    await back(`/conversas?c=${conversationId}`, fail(e), 'erro');
+  }
+  refresh();
+  await back(`/conversas?c=${conversationId}`, 'Enviada.');
+}
+
+export async function actionDiscardDraft(form: FormData) {
+  await assertOsSession();
+  const conversationId = str(form, 'conversation_id');
+  const messageId = str(form, 'message_id');
+  const db = getDb();
+  await db.from('os_tasks').update({ status: 'descartada', resolved_at: new Date().toISOString() }).eq('message_id', messageId).eq('status', 'aberta');
+  await db.from('os_messages').delete().eq('id', messageId).eq('status', 'rascunho');
+  refresh();
+  await back(`/conversas?c=${conversationId}`, 'Rascunho descartado.');
 }
 
 // ---------------------------------------------------------------- Pacientes

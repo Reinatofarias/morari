@@ -240,3 +240,24 @@ export function parseEvolutionWebhook(payload: unknown): {
   }
   return out;
 }
+
+/** Foto do perfil do contato no WhatsApp (link temporário do WhatsApp). */
+export async function fetchProfilePicture(e164: string): Promise<string | null> {
+  const cfg = evolutionConfig();
+  if (!cfg) return null;
+  const r = await evo<{ profilePictureUrl?: string | null }>('POST', `/chat/fetchProfilePictureUrl/${cfg.instance}`, { number: toEvolutionNumber(e164) });
+  const url = r.ok ? r.data?.profilePictureUrl : null;
+  return typeof url === 'string' && /^https:\/\//.test(url) ? url : null;
+}
+
+/** Baixa a mídia (ex.: áudio) de uma mensagem recebida, pelo ID da mensagem. */
+export async function evolutionMediaBase64(messageId: string): Promise<{ base64: string; mimetype: string } | null> {
+  const cfg = evolutionConfig();
+  if (!cfg) return null;
+  const r = await evo<{ base64?: string; mimetype?: string }>('POST', `/chat/getBase64FromMediaMessage/${encodeURIComponent(cfg.instance)}`, {
+    message: { key: { id: messageId } },
+    convertToMp4: false,
+  });
+  if (!r.ok || !r.data?.base64) return null;
+  return { base64: r.data.base64, mimetype: r.data.mimetype ?? 'audio/ogg' };
+}

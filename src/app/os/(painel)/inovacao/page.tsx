@@ -57,7 +57,7 @@ function CommonFields({ item }: { item?: Innovation }) {
             <option value="alta">Alta</option>
           </select>
         </label>
-        <Field label="Encaminhado por" name="submitted_by" defaultValue={item?.submitted_by} placeholder="Renato, Dulce, Matheus…" />
+        <Field label="Encaminhado por" name="submitted_by" defaultValue={item?.submitted_by} placeholder="Nome de quem encaminhou" />
       </div>
       <Field label="Descrição" name="description" defaultValue={item?.description} textarea />
       <Field label="Problema que resolve" name="problem" defaultValue={item?.problem} textarea />

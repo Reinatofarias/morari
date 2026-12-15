@@ -1,3 +1,4 @@
+import { BRAND } from '@/lib/os/brand';
 import Link from 'next/link';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 
@@ -142,7 +143,7 @@ export function ButtonLink({ href, children, variant = 'secondary' }: { href: st
 export function SetupNotice() {
   return (
     <div className="rounded-xl border border-amber-400/40 bg-amber-400/10 p-5 text-sm text-amber-100">
-      <p className="font-semibold">O banco do Matheus OS ainda não foi preparado neste ambiente.</p>
+      <p className="font-semibold">O banco do {BRAND.name} ainda não foi preparado neste ambiente.</p>
       <p className="mt-1">
         Rode a migração <code className="rounded bg-background/60 px-1">supabase/migrations/20261210090000_create_os_schema.sql</code> no Supabase
         (SQL Editor) e recarregue a página.

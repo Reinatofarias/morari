@@ -7,6 +7,9 @@ import { getSettingsSafe, syncStatus, workHoursSafe } from '@/lib/os/queries';
 import { requireOsSession } from '@/lib/os/server';
 import { WhatsappPanel } from '@/components/os/WhatsappPanel';
 import { AppInstallCard } from '@/components/os/AppInstallCard';
+import Link from 'next/link';
+import { osHref } from '@/lib/os/config';
+import { isOpenAIConfigured } from '@/lib/os/agents';
 import { PUSH_TOPICS, vapidPublicKey } from '@/lib/os/push';
 import { isEvolutionConfigured } from '@/lib/os/evolution';
 import { isWhatsappConfigured, whatsappProvider } from '@/lib/os/whatsapp';
@@ -122,6 +125,20 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
           </Card>
 
           {isEvolutionConfigured() ? <WhatsappPanel base={base} connect={sp.whatsapp === 'conectar'} /> : null}
+
+          <Card
+            title="Agentes de IA"
+            action={
+              <Link href={osHref(base, '/configuracoes/agentes')} className="text-xs font-medium text-gold hover:underline">
+                Configurar
+              </Link>
+            }
+          >
+            <p className="text-sm text-muted-light">
+              Secretária e Prospecção atendem no WhatsApp com o motor da OpenAI.{' '}
+              {isOpenAIConfigured() ? 'A chave da OpenAI está conectada.' : 'Ficam prontos e ligam quando a chave OPENAI_API_KEY for colocada no Vercel.'}
+            </p>
+          </Card>
 
           <Card title="Mensagem de crise">
             <p className="whitespace-pre-wrap text-sm text-muted-light">{settings.crisisMessage}</p>

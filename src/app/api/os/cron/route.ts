@@ -4,6 +4,7 @@ import { getDb } from '@/lib/os/db';
 import { ensureWatch, flagConflicts, isGoogleConfigured, syncCalendar, watchedCalendarIds } from '@/lib/os/google';
 import { sendReminders } from '@/lib/os/secretary';
 import { notifyUpcomingSessions } from '@/lib/os/push';
+import { dailySummaryIfDue } from '@/lib/os/notify-pro';
 
 // Rotina periódica. Chamada a cada 5 min pelo pg_cron do Supabase e a cada 15 min
 // pelo Vercel Schedules (vercel.json, "os-cron"; o plano Hobby não permite menos)
@@ -61,6 +62,13 @@ async function run(request: Request) {
 
   // 5. Aviso no celular: sessão começando
   report.avisos_sessao = await notifyUpcomingSessions();
+
+  // 6. Resumo do dia no WhatsApp do profissional
+  try {
+    report.resumo_diario = await dailySummaryIfDue();
+  } catch (error) {
+    report.resumo_diario = (error as Error).message;
+  }
 
   return NextResponse.json({ ok: true, report });
 }

@@ -64,7 +64,7 @@ export async function WhatsappPanel({ base, connect }: { base: '' | '/os'; conne
         </div>
       )}
       <p className="mt-4 text-xs text-muted">
-        Use este número só com pacientes e contatos que já falam com o Matheus. Disparos em massa podem fazer o WhatsApp bloquear o número.
+        Use este número só com pacientes e contatos que já falam com o consultório. Disparos em massa podem fazer o WhatsApp bloquear o número.
       </p>
     </Card>
   );

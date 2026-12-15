@@ -1,3 +1,4 @@
+import { PROFESSIONAL_FIRST_NAME } from '@/lib/os/brand';
 import type { Metadata } from 'next';
 import { actionConvertLead, actionLogOutreach, actionMoveLead, actionOutreachReplied } from '@/app/os/actions';
 import { Button, ButtonLink, Card, Empty, Flash, inputClass, labelClass, PageTitle, SetupNotice, Stat, Tabs } from '@/components/os/ui';
@@ -228,7 +229,7 @@ function Outreach({ outreach, leads }: { outreach: OutreachRow[]; leads: { id: s
               </label>
               <label className="block space-y-1">
                 <span className={labelClass}>Quem enviou</span>
-                <input name="sender" placeholder="Matheus" className={inputClass} />
+                <input name="sender" placeholder={PROFESSIONAL_FIRST_NAME} className={inputClass} />
               </label>
             </div>
             <label className="block space-y-1">

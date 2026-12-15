@@ -182,6 +182,10 @@ body.menu-open {
   --ui-foreground: #d9dce1;
   --ui-muted: #6d717a;
   --ui-muted-light: #9ba0a9;
+  --os-bubble-in: #1f2125;
+  --os-bubble-out: #3a3222;
+  --os-chat-bg: #0f1012;
+  --os-chat-dot: rgb(255 255 255 / 0.035);
 }
 
 /* Claro: papel quente, texto quase preto, dourado mais escuro para ter contraste */
@@ -198,6 +202,10 @@ body.menu-open {
   --ui-muted-light: #5b6068;
   --os-shadow: 0 1px 2px rgb(16 18 22 / 0.06), 0 1px 1px rgb(16 18 22 / 0.04);
   --os-shadow-lg: 0 16px 40px -16px rgb(16 18 22 / 0.25);
+  --os-bubble-in: #ffffff;
+  --os-bubble-out: #f3ead6;
+  --os-chat-bg: #efede8;
+  --os-chat-dot: rgb(0 0 0 / 0.045);
 
   /* Os tons claros de status (feitos para fundo escuro) viram tons escuros */
   --color-rose-50: oklch(41% 0.159 10.272);
@@ -234,6 +242,13 @@ body.menu-open {
 .os-app ::-webkit-scrollbar-track { background: var(--ui-background); }
 .os-app ::-webkit-scrollbar-thumb { background: var(--ui-surface-soft); }
 .os-app ::-webkit-scrollbar-thumb:hover { background: var(--ui-muted); }
+
+/* Fundo da janela de conversa, com textura leve como no WhatsApp */
+.os-chat-bg {
+  background-color: var(--os-chat-bg);
+  background-image: radial-gradient(var(--os-chat-dot) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
 
 @utility os-shadow {
   box-shadow: var(--os-shadow);

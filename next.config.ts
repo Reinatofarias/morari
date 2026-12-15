@@ -33,7 +33,6 @@ const nextConfig: NextConfig = {
           { key: "Content-Type", value: "application/javascript; charset=utf-8" },
         ],
       },
-      { source: "/os/manifest.webmanifest", headers: [{ key: "Content-Type", value: "application/manifest+json" }] },
     ];
   },
   async rewrites() {

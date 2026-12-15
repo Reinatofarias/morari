@@ -99,6 +99,9 @@ export async function createTask(task: {
   }
   // Aviso no celular só para pendência nova (texto neutro, sem dados do paciente).
   if (data?.length) {
+    // Aviso no WhatsApp do profissional (crise, rascunho, pedido de humano…)
+    const { alertPro } = await import('@/lib/os/notify-pro');
+    await alertPro(task).catch((e) => console.error('[os-alerta] falhou', (e as Error).message));
     const { sendPush } = await import('@/lib/os/push');
     await sendPush('tarefas', {
       title: task.priority === 'urgente' ? 'Pendência urgente' : 'Nova pendência',

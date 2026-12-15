@@ -13,6 +13,10 @@ import { audit, claimWebhookEvent, createTask, getDb, loadSettings, toE164, type
 import { classifyPatientMessage, parseMatheusCommand, type PatientIntent } from './intent';
 import { addDaysToKey, dateKeyInZone, formatDateLong, timeInZone, wallTimeToUtc, weekdayInZone } from './time';
 import { isWindowOpen, sendTemplate, sendText, TEMPLATES, type InboundMessage } from './whatsapp';
+import { learnFromCorrection, runAgent, type AgentBooking } from './agents';
+import { assistantAgent, confirmPendingBlock, runAssistant, type PendingBlock } from './assistant';
+import { transcribeWhatsappAudio } from './transcribe';
+import { fetchProfilePicture } from './evolution';
 
 // ---------------------------------------------------------------------------
 // Ações (serializáveis, guardadas na pendência quando precisam de aprovação)
@@ -23,6 +27,7 @@ export type SecretaryAction =
   | { type: 'aceitar_propostas'; sessionIds: string[] }
   | { type: 'remarcar'; sessionId: string; startsAt: string }
   | { type: 'cancelar'; sessionId: string }
+  | AgentBooking
   | { type: 'modelo'; phone: string; template: string; params: string[]; body: string; patientId: string | null; sessionId: string | null };
 
 type ConversationState =
@@ -39,6 +44,9 @@ type Conversation = {
   secretary_enabled: boolean;
   state: ConversationState;
   last_inbound_at: string | null;
+  lead_id?: string | null;
+  agent_replies?: number | null;
+  human_until?: string | null;
 };
 
 function fmt(iso: string, tz: string) {
@@ -51,7 +59,7 @@ function fmt(iso: string, tz: string) {
 // ---------------------------------------------------------------------------
 
 /** Registra e envia uma mensagem. Fora da janela de 24h, texto livre não sai. */
-export async function deliverMessage(conversationId: string, body: string, author: 'matheus' | 'secretaria', messageId?: string) {
+export async function deliverMessage(conversationId: string, body: string, author: 'matheus' | 'secretaria', messageId?: string, agentSlug?: string) {
   const db = getDb();
   const { data: conv } = await db.from('os_conversations').select('external_id, last_inbound_at, channel').eq('id', conversationId).single();
   if (!conv) throw new Error('conversa_nao_encontrada');
@@ -60,7 +68,7 @@ export async function deliverMessage(conversationId: string, body: string, autho
   if (!id) {
     const { data } = await db
       .from('os_messages')
-      .insert({ conversation_id: conversationId, direction: 'out', author, body, status: 'pendente' })
+      .insert({ conversation_id: conversationId, direction: 'out', author, body, status: 'pendente', ...(agentSlug ? { agent_slug: agentSlug } : {}) })
       .select('id')
       .single();
     id = data!.id as string;
@@ -78,6 +86,7 @@ export async function deliverMessage(conversationId: string, body: string, autho
   if (res.ok) {
     await db.from('os_messages').update({ status: 'enviada', external_id: res.externalId, send_attempts: 1 }).eq('id', id);
     await db.from('os_conversations').update({ last_message_at: new Date().toISOString(), needs_reply: false }).eq('id', conversationId);
+    await setPreview(conversationId, body);
     return { ok: true as const };
   }
   await db.from('os_messages').update({ status: 'falhou', error: res.error, send_attempts: 1 }).eq('id', id);
@@ -134,6 +143,18 @@ export async function executeAction(action: SecretaryAction, actor: 'secretaria'
     }
     case 'confirmar':
       await setSessionStatus(action.sessionId, 'confirmada', actor);
+      return;
+    case 'agendar':
+      // Revalida o horário na hora de gravar (o agente só sugeriu)
+      await bookSession({
+        startsAt: new Date(action.startsAt),
+        idempotencyKey: `agente:${action.phone}:${action.startsAt}`,
+        source: 'secretaria',
+        patientId: action.patientId,
+        contactName: action.patientId ? null : action.contactName,
+        contactWhatsapp: action.phone,
+        status: 'agendada',
+      });
       return;
     case 'cancelar':
       await setSessionStatus(action.sessionId, 'cancelada', actor, 'pedido do paciente');
@@ -346,11 +367,26 @@ async function findOrCreateConversation(msg: InboundMessage): Promise<Conversati
   const { data: existing } = await db.from('os_conversations').select('*').eq('channel', 'whatsapp').eq('external_id', phone).maybeSingle();
   if (existing) return existing as Conversation;
   const { data: patient } = await db.from('os_patients').select('id, name').eq('whatsapp', phone).maybeSingle();
+  // Lead do CRM com o mesmo telefone (guardado com ou sem o +)
+  const { data: lead } = patient
+    ? { data: null }
+    : await db.from('crm_leads').select('id, name').in('phone', [phone, phone.replace(/^\+/, '')]).limit(1).maybeSingle();
   const { data, error } = await db
     .from('os_conversations')
-    .insert({ channel: 'whatsapp', external_id: phone, display_name: patient?.name ?? msg.name, patient_id: patient?.id ?? null })
+    .insert({
+      channel: 'whatsapp',
+      external_id: phone,
+      display_name: patient?.name ?? lead?.name ?? msg.name,
+      patient_id: patient?.id ?? null,
+      lead_id: lead?.id ?? null,
+    })
     .select('*')
     .single();
+  if (data) {
+    // Foto do perfil (Evolution). Opcional: falha em silêncio.
+    const avatar = await fetchProfilePicture(phone).catch(() => null);
+    if (avatar) await db.from('os_conversations').update({ avatar_url: avatar }).eq('id', data.id);
+  }
   if (error) {
     // Corrida com outra entrega do mesmo contato
     const { data: again } = await db.from('os_conversations').select('*').eq('channel', 'whatsapp').eq('external_id', phone).single();
@@ -360,12 +396,28 @@ async function findOrCreateConversation(msg: InboundMessage): Promise<Conversati
 }
 
 /** Processa uma mensagem recebida. Idempotente pelo ID da mensagem do WhatsApp. */
-export async function handleInbound(msg: InboundMessage): Promise<void> {
+async function transcribePatients(): Promise<boolean> {
+  const { data } = await getDb().from('os_settings').select('*').eq('id', 1).single();
+  return data?.transcribe_patient_audio === true;
+}
+
+export async function handleInbound(inbound: InboundMessage): Promise<void> {
+  let msg = inbound;
   if (!(await claimWebhookEvent('whatsapp', msg.externalId))) return; // já processada
   const db = getDb();
   const settings = await loadSettings(db);
   const conv = await findOrCreateConversation(msg);
-  const body = msg.text || (msg.type === 'audio' ? '[áudio]' : `[${msg.type}]`);
+  // Áudio: do profissional, sempre transcrito; de pacientes/contatos, só com a opção ligada
+  const fromPro = Boolean(settings.matheusWhatsapp && toE164(settings.matheusWhatsapp) === toE164(msg.from));
+  let transcribed = false;
+  if (msg.type === 'audio' && !msg.text && (fromPro || (await transcribePatients()))) {
+    const text = await transcribeWhatsappAudio(msg.externalId, { context: fromPro ? 'profissional' : 'paciente' });
+    if (text) {
+      msg = { ...msg, text };
+      transcribed = true;
+    }
+  }
+  const body = transcribed ? `🎤 ${msg.text}` : msg.text || (msg.type === 'audio' ? '[áudio]' : `[${msg.type}]`);
 
   const { data: saved } = await db
     .from('os_messages')
@@ -392,11 +444,12 @@ export async function handleInbound(msg: InboundMessage): Promise<void> {
     })
     .eq('id', conv.id);
   conv.last_inbound_at = msg.timestamp.toISOString();
+  await setPreview(conv.id, body);
   await sendPush('mensagens', { title: 'Nova mensagem no WhatsApp', body: 'Toque para abrir Conversas.', url: `/os/conversas?c=${conv.id}`, tag: `conversa-${conv.id}` });
 
   // Comando do próprio Matheus
-  if (settings.matheusWhatsapp && toE164(settings.matheusWhatsapp) === toE164(msg.from)) {
-    await handleCommand(conv, msg.text, settings);
+  if (fromPro) {
+    if (msg.text) await handleCommand(conv, msg.text, settings, transcribed);
     return;
   }
 
@@ -428,6 +481,8 @@ export async function handleInbound(msg: InboundMessage): Promise<void> {
 
   const decision = await decide(conv, msg.text, intent, settings);
   await db.from('os_conversations').update({ state: decision.state }).eq('id', conv.id);
+  // Fora dos fluxos fixos de agenda: o agente de IA (se ligado) atende
+  if (!decision.reply && (await tryAgent(conv, msg.text, settings))) return;
   if (decision.task) await createTask(decision.task);
   if (!decision.reply) return;
 
@@ -466,16 +521,129 @@ export async function handleInbound(msg: InboundMessage): Promise<void> {
   });
 }
 
-async function handleCommand(conv: Conversation, text: string, settings: OsSettings) {
+/** Trecho da última mensagem para a lista de conversas. Ignora se a coluna ainda não existir. */
+async function setPreview(conversationId: string, body: string) {
+  await getDb().from('os_conversations').update({ last_preview: body.slice(0, 140) }).eq('id', conversationId);
+}
+
+/** Passa a conversa para a equipe: o agente pausa e vira pendência. */
+async function handoff(conv: Conversation, pauseHours: number, reason: string, agentName: string) {
+  const until = new Date(Date.now() + Math.max(pauseHours, 1) * 3600000).toISOString();
+  await getDb().from('os_conversations').update({ human_until: until, agent_replies: 0, needs_reply: true }).eq('id', conv.id);
+  await createTask({
+    kind: 'fora_do_fluxo',
+    title: `${conv.display_name ?? conv.external_id} precisa de você`,
+    detail: `${agentName} passou a conversa para a equipe: ${reason}`,
+    conversationId: conv.id,
+    patientId: conv.patient_id,
+  });
+}
+
+/** Tenta atender com o agente de IA. Devolve true se o agente cuidou da mensagem. */
+async function tryAgent(conv: Conversation, text: string, settings: OsSettings): Promise<boolean> {
+  const r = await runAgent(conv, settings, text);
+  if (r.kind === 'nao_atende') return false;
+  const db = getDb();
+  if (r.kind === 'erro') {
+    await createTask({
+      kind: 'fora_do_fluxo',
+      title: `${conv.display_name ?? conv.external_id} precisa de você`,
+      detail: `O agente ${r.agent.name} não conseguiu responder (${r.error}). Responda pela conversa.`,
+      conversationId: conv.id,
+      patientId: conv.patient_id,
+    });
+    return true;
+  }
+  if (r.kind === 'transferir') {
+    if (r.agent.mode === 'automatico') {
+      await deliverMessage(conv.id, 'Vou pedir para alguém da equipe continuar com você por aqui, tudo bem? Já já te respondem.', 'secretaria', undefined, r.agent.slug).catch(() => null);
+    }
+    await handoff(conv, r.agent.human_pause_hours, r.reason, r.agent.name);
+    return true;
+  }
+
+  const action: SecretaryAction = r.booking ?? { type: 'nenhuma' };
+  await db.from('os_conversations').update({ agent_slug: r.agent.slug, agent_replies: (conv.agent_replies ?? 0) + 1 }).eq('id', conv.id);
+  if (r.agent.mode === 'automatico') {
+    try {
+      await executeAction(action, 'secretaria');
+    } catch (err) {
+      const reason = err instanceof BookingError ? err.message : (err as Error).message;
+      await handoff(conv, r.agent.human_pause_hours, `não conseguiu marcar o horário (${reason})`, r.agent.name);
+      return true;
+    }
+    await deliverMessage(conv.id, r.reply, 'secretaria', undefined, r.agent.slug);
+    await audit('secretaria', `agente_${r.agent.slug}_respondeu`, 'conversa', conv.id, { acao: action.type });
+  } else {
+    const { data: draft } = await db
+      .from('os_messages')
+      .insert({ conversation_id: conv.id, direction: 'out', author: 'secretaria', body: r.reply, status: 'rascunho', agent_slug: r.agent.slug })
+      .select('id')
+      .single();
+    await db.from('os_tasks').insert({
+      kind: 'aprovar_mensagem',
+      title: `Aprovar resposta de ${r.agent.name} para ${conv.display_name ?? conv.external_id}`,
+      detail: r.reply,
+      conversation_id: conv.id,
+      patient_id: conv.patient_id,
+      message_id: draft?.id,
+      payload: action,
+    });
+  }
+  if (r.transfer) await handoff(conv, r.agent.human_pause_hours, r.transfer, r.agent.name);
+  return true;
+}
+
+async function handleCommand(conv: Conversation, text: string, settings: OsSettings, fromAudio = false) {
   const todayKey = dateKeyInZone(new Date(), settings.timezone);
+  const db = getDb();
+  // Confirmação de um bloqueio proposto pelo assistente
+  const st = conv.state as unknown as PendingBlock | { pending?: undefined };
+  if (st?.pending === 'assistente_bloqueio') {
+    await db.from('os_conversations').update({ state: {} }).eq('id', conv.id);
+    const intent = classifyPatientMessage(text);
+    if (new Date(st.expiresAt) > new Date() && intent.kind === 'confirmar') {
+      await deliverMessage(conv.id, await confirmPendingBlock(st), 'secretaria');
+      await db.from('os_conversations').update({ needs_reply: false, unread_count: 0 }).eq('id', conv.id);
+      return;
+    }
+    if (intent.kind === 'negar') {
+      await deliverMessage(conv.id, 'Certo, não bloqueei nada.', 'secretaria');
+      return;
+    }
+  }
   const parsed = parseMatheusCommand(text, todayKey);
-  if ('notCommand' in parsed) return;
+  if ('notCommand' in parsed) {
+    // Frase livre: o Assistente (OpenAI) responde, se estiver ligado
+    const agent = await assistantAgent();
+    if (!agent) return;
+    try {
+      const r = await runAssistant(agent, conv.id, settings);
+      if (r.pending) await db.from('os_conversations').update({ state: r.pending }).eq('id', conv.id);
+      await deliverMessage(conv.id, r.reply, 'secretaria', undefined, agent.slug);
+      await db.from('os_conversations').update({ needs_reply: false, unread_count: 0 }).eq('id', conv.id);
+    } catch (error) {
+      await deliverMessage(conv.id, 'Não consegui responder agora. Tente de novo em instantes.', 'secretaria');
+      console.error('[os-assistente] falhou', (error as Error).message);
+    }
+    return;
+  }
   if (!parsed.ok) {
     await deliverMessage(conv.id, parsed.question, 'secretaria');
     return;
   }
   const c = parsed.command;
   const tz = settings.timezone;
+  if (fromAudio) {
+    // Veio de áudio: confirma o que entendeu antes de mexer na agenda
+    const startsAt = wallTimeToUtc(c.fromKey, c.startTime ?? '00:00', tz);
+    const endsAt = c.startTime && c.endTime ? wallTimeToUtc(c.toKey, c.endTime, tz) : wallTimeToUtc(addDaysToKey(c.toKey, 1), '00:00', tz);
+    const pending: PendingBlock = { pending: 'assistente_bloqueio', startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), reason: c.reason, expiresAt: new Date(Date.now() + 30 * 60000).toISOString() };
+    await db.from('os_conversations').update({ state: pending }).eq('id', conv.id);
+    const p = c.fromKey === c.toKey ? c.fromKey.split('-').reverse().join('/') : `${c.fromKey.split('-').reverse().join('/')} a ${c.toKey.split('-').reverse().join('/')}`;
+    await deliverMessage(conv.id, `Entendi: bloquear ${p}${c.startTime ? ` das ${c.startTime} às ${c.endTime}` : ' (dia inteiro)'}. Confirma? Responda SIM.`, 'secretaria');
+    return;
+  }
   let total = 0;
   if (c.startTime && c.endTime) {
     for (let key = c.fromKey; key <= c.toKey; key = addDaysToKey(key, 1)) {
@@ -507,7 +675,23 @@ export async function approveTask(taskId: string, editedReply?: string) {
   if (!task || task.status !== 'aberta') throw new Error('pendencia_nao_encontrada');
   if (task.payload) await executeAction(task.payload as SecretaryAction, 'matheus');
   if (task.message_id && task.conversation_id) {
-    if (editedReply) await db.from('os_messages').update({ body: editedReply }).eq('id', task.message_id);
+    if (editedReply) {
+      const { data: draft } = await db.from('os_messages').select('body, agent_slug, created_at').eq('id', task.message_id).single();
+      await db.from('os_messages').update({ body: editedReply }).eq('id', task.message_id);
+      // Correção de um rascunho do agente vira exemplo para ele aprender o seu jeito
+      if (draft?.agent_slug && draft.body.trim() !== editedReply.trim()) {
+        const { data: last } = await db
+          .from('os_messages')
+          .select('body')
+          .eq('conversation_id', task.conversation_id)
+          .eq('direction', 'in')
+          .lt('created_at', draft.created_at)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (last?.body) await learnFromCorrection(draft.agent_slug, last.body, editedReply);
+      }
+    }
     const { data: msg } = await db.from('os_messages').select('body').eq('id', task.message_id).single();
     const res = await deliverMessage(task.conversation_id, msg?.body ?? '', 'secretaria', task.message_id);
     if (!res.ok) throw new Error(res.error);

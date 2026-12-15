@@ -1,5 +1,6 @@
 'use client';
 
+import { BRAND } from '@/lib/os/brand';
 import { useEffect, useState } from 'react';
 import { Bell, BellOff, Download, Share, Smartphone } from 'lucide-react';
 import { actionPushStatus, actionPushSubscribe, actionPushTest, actionPushTopics, actionPushUnsubscribe } from '@/app/os/push-actions';
@@ -74,7 +75,7 @@ export function AppInstallCard({ base, vapidKey, topics }: { base: '' | '/os'; v
     if (!installEvent) return;
     await installEvent.prompt();
     const { outcome } = await installEvent.userChoice;
-    if (outcome === 'accepted') setMsg('App instalado. Procure o ícone do Matheus OS na tela inicial.');
+    if (outcome === 'accepted') setMsg(`App instalado. Procure o ícone do ${BRAND.name} na tela inicial.`);
     setInstallEvent(null);
   }
 
@@ -140,7 +141,7 @@ export function AppInstallCard({ base, vapidKey, topics }: { base: '' | '/os'; v
         <div className="flex items-start gap-3">
           <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden />
           <div className="min-w-0 flex-1 space-y-2">
-            <p className="font-medium text-ice">Instalar o Matheus OS</p>
+            <p className="font-medium text-ice">Instalar o {BRAND.name}</p>
             {standalone ? (
               <p className="text-muted-light">Você já está usando o app instalado.</p>
             ) : installEvent ? (

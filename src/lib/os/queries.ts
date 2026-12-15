@@ -157,25 +157,73 @@ export async function openTasks(limit = 50) {
   return data ?? [];
 }
 
-export async function conversationsList() {
+export type ConversationItem = {
+  id: string;
+  channel: string;
+  external_id: string;
+  display_name: string | null;
+  patient_id: string | null;
+  lead_id: string | null;
+  needs_reply: boolean;
+  unread_count: number;
+  secretary_enabled: boolean;
+  last_message_at: string | null;
+  last_inbound_at: string | null;
+  agent_slug: string | null;
+  human_until: string | null;
+  tags: string[];
+  pinned: boolean;
+  archived: boolean;
+  avatar_url: string | null;
+  last_preview: string | null;
+};
+
+const CONV_BASE = 'id, channel, external_id, display_name, patient_id, lead_id, needs_reply, unread_count, secretary_enabled, last_message_at, last_inbound_at';
+const CONV_EXTRA = ', agent_slug, human_until, tags, pinned, archived, avatar_url, last_preview';
+
+/** Conversas (com os campos novos quando o SQL dos agentes já rodou). */
+export async function conversationsList(): Promise<ConversationItem[]> {
   await assertOsSession();
-  const { data } = await getDb()
-    .from('os_conversations')
-    .select('id, channel, external_id, display_name, patient_id, needs_reply, unread_count, secretary_enabled, last_message_at, last_inbound_at')
-    .order('last_message_at', { ascending: false, nullsFirst: false })
-    .limit(100);
-  return data ?? [];
+  const db = getDb();
+  const full = await db.from('os_conversations').select(CONV_BASE + CONV_EXTRA).order('last_message_at', { ascending: false, nullsFirst: false }).limit(200);
+  if (!full.error) return (full.data ?? []) as unknown as ConversationItem[];
+  const { data } = await db.from('os_conversations').select(CONV_BASE).order('last_message_at', { ascending: false, nullsFirst: false }).limit(200);
+  return ((data ?? []) as unknown as ConversationItem[]).map((c) => ({
+    ...c,
+    agent_slug: null,
+    human_until: null,
+    tags: [],
+    pinned: false,
+    archived: false,
+    avatar_url: null,
+    last_preview: null,
+  }));
 }
 
-export async function conversationMessages(conversationId: string) {
+export type MessageItem = {
+  id: string;
+  direction: 'in' | 'out';
+  author: string;
+  body: string;
+  media_type: string | null;
+  status: string;
+  error: string | null;
+  created_at: string;
+  agent_slug: string | null;
+};
+
+export async function conversationMessages(conversationId: string): Promise<MessageItem[]> {
   await assertOsSession();
-  const { data } = await getDb()
-    .from('os_messages')
-    .select('id, direction, author, body, media_type, status, error, created_at')
-    .eq('conversation_id', conversationId)
-    .order('created_at', { ascending: true })
-    .limit(300);
-  return data ?? [];
+  const db = getDb();
+  const cols = 'id, direction, author, body, media_type, status, error, created_at';
+  const full = await db.from('os_messages').select(cols + ', agent_slug').eq('conversation_id', conversationId).order('created_at', { ascending: false }).limit(300);
+  const rows = full.error
+    ? ((await db.from('os_messages').select(cols).eq('conversation_id', conversationId).order('created_at', { ascending: false }).limit(300)).data ?? []).map((m) => ({
+        ...m,
+        agent_slug: null,
+      }))
+    : (full.data ?? []);
+  return (rows as unknown as MessageItem[]).reverse();
 }
 
 export type PatientListItem = {

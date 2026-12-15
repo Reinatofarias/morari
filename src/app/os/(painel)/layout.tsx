@@ -1,3 +1,4 @@
+import { BRAND } from '@/lib/os/brand';
 import Image from 'next/image';
 import Link from 'next/link';
 import { BookOpenCheck, Lightbulb, Settings } from 'lucide-react';
@@ -35,7 +36,7 @@ export default async function OsPainelLayout({ children }: { children: React.Rea
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-surface-soft bg-background/90 px-4 py-3 backdrop-blur md:hidden">
           <span className="flex items-center gap-2">
             <Image src="/os/logo-mark.png" alt="" aria-hidden width={24} height={24} className="h-6 w-6 shrink-0 object-contain" priority />
-            <span className="text-sm font-semibold tracking-tight text-ice">Matheus OS</span>
+            <span className="text-sm font-semibold tracking-tight text-ice">{BRAND.name}</span>
           </span>
           <span className="flex items-center gap-2">
             <span className="w-28">

@@ -1,3 +1,4 @@
+import { BRAND } from '@/lib/os/brand';
 import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 
@@ -7,17 +8,17 @@ const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin']
 
 export const metadata: Metadata = {
   title: {
-    default: 'Matheus OS',
-    template: '%s · Matheus OS',
+    default: BRAND.name,
+    template: `%s · ${BRAND.name}`,
   },
   robots: { index: false, follow: false },
-  applicationName: 'Matheus OS',
+  applicationName: BRAND.name,
   manifest: '/os/manifest.webmanifest',
   icons: {
     icon: [{ url: '/os/icon-192.png', sizes: '192x192', type: 'image/png' }],
     apple: [{ url: '/os/apple-touch-icon.png', sizes: '180x180' }],
   },
-  appleWebApp: { capable: true, title: 'Matheus OS', statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: 'black-translucent' },
   formatDetection: { telephone: false },
 };
 

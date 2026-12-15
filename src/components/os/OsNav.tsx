@@ -1,5 +1,6 @@
 'use client';
 
+import { BRAND } from '@/lib/os/brand';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -55,7 +56,7 @@ export function OsNav({ base, counts }: { base: Base; counts: Counts }) {
         <div className="flex items-center gap-2.5 px-2">
           <Image src="/os/logo-mark.png" alt="" aria-hidden width={28} height={28} className="h-7 w-7 shrink-0 object-contain" priority />
           <div className="leading-tight">
-            <p className="text-sm font-semibold tracking-tight text-ice">Matheus OS</p>
+            <p className="text-sm font-semibold tracking-tight text-ice">{BRAND.name}</p>
             <p className="text-[11px] text-muted-light">Consultório</p>
           </div>
         </div>
