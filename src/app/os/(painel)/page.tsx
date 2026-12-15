@@ -52,7 +52,7 @@ export default async function HojePage({ searchParams }: { searchParams: Promise
   return (
     <>
       <header className="mb-6">
-        <p className="text-sm capitalize text-muted-light">{longDate(now, tz)}</p>
+        <p className="text-sm first-cap text-muted-light">{longDate(now, tz)}</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ice md:text-[28px]">{greetingFor(now, tz)}, {PROFESSIONAL_FIRST_NAME}</h1>
       </header>
       <Flash ok={sp.ok} erro={sp.erro} />
@@ -107,8 +107,11 @@ export default async function HojePage({ searchParams }: { searchParams: Promise
               <ul className="divide-y divide-surface-soft">
                 {waiting.map((c) => (
                   <li key={c.id}>
-                    <Link href={osHref(base, `/conversas?c=${c.id}`)} className="flex items-center justify-between gap-3 py-3 hover:text-gold">
-                      <span className="truncate text-[15px] text-ice">{c.display_name ?? phoneLabel(c.external_id)}</span>
+                    <Link href={osHref(base, `/conversas?c=${c.id}`)} className="group flex items-center justify-between gap-3 py-3">
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium text-ice group-hover:text-gold">{c.display_name ?? phoneLabel(c.external_id)}</span>
+                        {c.last_preview ? <span className="block truncate text-xs text-muted-light">{c.last_preview}</span> : null}
+                      </span>
                       <span className="shrink-0 text-xs text-muted-light">{ago(c.last_message_at)}</span>
                     </Link>
                   </li>

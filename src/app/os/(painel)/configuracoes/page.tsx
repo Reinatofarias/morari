@@ -52,44 +52,64 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
       <PageTitle title="Configurações" description={`Fuso do consultório: ${ZONE_LABEL[settings.timezone] ?? settings.timezone}`} />
       <Flash ok={sp.ok} erro={sp.erro} />
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <AppInstallCard base={base} vapidKey={vapidPublicKey()} topics={PUSH_TOPICS.map((t) => ({ id: t.id, label: t.label }))} />
-        <Card title="Secretária e agenda">
-          <form action={actionSaveSettings} className="space-y-4">
-            <fieldset className="space-y-2">
-              <legend className={labelClass}>Modo da secretária</legend>
-              {MODES.map((m) => (
-                <label key={m.value} className="flex items-start gap-3 rounded-lg border border-surface-soft p-3 has-[:checked]:border-gold/60 has-[:checked]:bg-gold/5">
-                  <input type="radio" name="secretary_mode" value={m.value} defaultChecked={settings.secretaryMode === m.value} className="mt-1 accent-[var(--color-gold)]" />
-                  <span>
-                    <span className="block text-sm font-medium text-ice">{m.label}</span>
-                    <span className="block text-xs text-muted-light">{m.hint}</span>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-            <label className="block space-y-1">
-              <span className={labelClass}>Seu WhatsApp pessoal</span>
-              <input name="matheus_whatsapp" defaultValue={settings.matheusWhatsapp ?? ''} placeholder="(69) 99999-9999" className={inputClass} />
-              <span className="block text-xs text-muted">Mensagens desse número viram comandos, ex.: “bloqueia sexta à tarde”. Avisos urgentes também vão para ele.</span>
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              <Num name="session_minutes" label="Duração da sessão (min)" value={settings.sessionMinutes} />
-              <Num name="buffer_minutes" label="Intervalo entre sessões (min)" value={settings.bufferMinutes} />
-              <Num name="min_notice_hours" label="Antecedência mínima (h)" value={settings.minNoticeHours} />
-              <Num name="booking_horizon_days" label="Agenda aberta por (dias)" value={settings.bookingHorizonDays} />
-              <Num name="proposal_valid_hours" label="Proposta vale por (h)" value={settings.proposalValidHours} />
-              <Num name="reminder_hours_before" label="Lembrete antes (h)" value={settings.reminderHoursBefore} />
-            </div>
-            <label className="flex items-center gap-2 text-sm text-muted-light">
-              <input type="checkbox" name="public_booking_enabled" defaultChecked={settings.publicBookingEnabled} className="accent-[var(--color-gold)]" />
-              Link público de agendamento ativo
-            </label>
-            <Button className="w-full">Salvar</Button>
-          </form>
-        </Card>
+      <div className="mb-6 grid gap-4 md:grid-cols-2">
+        <ShortcutTile
+          href={osHref(base, '/configuracoes/agentes')}
+          title="Agentes de IA"
+          detail={isOpenAIConfigured() ? 'Motor OpenAI conectado. Ensine e ligue cada agente.' : 'Prontos para ligar quando a chave OPENAI_API_KEY entrar no Vercel.'}
+          ok={isOpenAIConfigured()}
+        />
+        <ShortcutTile
+          href={osHref(base, '/configuracoes/integracoes')}
+          title="Instagram e integrações"
+          detail="Comentário vira DM, Direct em Conversas e leads do Waalaxy e do n8n."
+        />
+      </div>
+
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="space-y-5">
+          <Card title="Secretária e agenda">
+            <form action={actionSaveSettings} className="space-y-4">
+              <fieldset className="space-y-2">
+                <legend className={labelClass}>Modo da secretária</legend>
+                {MODES.map((m) => (
+                  <label key={m.value} className="flex items-start gap-3 rounded-lg border border-surface-soft p-3 has-[:checked]:border-gold/60 has-[:checked]:bg-gold/5">
+                    <input type="radio" name="secretary_mode" value={m.value} defaultChecked={settings.secretaryMode === m.value} className="mt-1 accent-[var(--color-gold)]" />
+                    <span>
+                      <span className="block text-sm font-medium text-ice">{m.label}</span>
+                      <span className="block text-xs text-muted-light">{m.hint}</span>
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+              <label className="block space-y-1">
+                <span className={labelClass}>Seu WhatsApp pessoal</span>
+                <input name="matheus_whatsapp" defaultValue={settings.matheusWhatsapp ?? ''} placeholder="(69) 99999-9999" className={inputClass} />
+                <span className="block text-xs text-muted">Mensagens desse número viram comandos, ex.: “bloqueia sexta à tarde”. Avisos urgentes também vão para ele.</span>
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <Num name="session_minutes" label="Duração da sessão (min)" value={settings.sessionMinutes} />
+                <Num name="buffer_minutes" label="Intervalo entre sessões (min)" value={settings.bufferMinutes} />
+                <Num name="min_notice_hours" label="Antecedência mínima (h)" value={settings.minNoticeHours} />
+                <Num name="booking_horizon_days" label="Agenda aberta por (dias)" value={settings.bookingHorizonDays} />
+                <Num name="proposal_valid_hours" label="Proposta vale por (h)" value={settings.proposalValidHours} />
+                <Num name="reminder_hours_before" label="Lembrete antes (h)" value={settings.reminderHoursBefore} />
+              </div>
+              <label className="flex items-center gap-2 text-sm text-muted-light">
+                <input type="checkbox" name="public_booking_enabled" defaultChecked={settings.publicBookingEnabled} className="accent-[var(--color-gold)]" />
+                Link público de agendamento ativo
+              </label>
+              <Button className="w-full">Salvar</Button>
+            </form>
+          </Card>
+          <Card title="Mensagem de crise">
+            <p className="whitespace-pre-wrap text-sm text-muted-light">{settings.crisisMessage}</p>
+            <p className="mt-2 text-xs text-muted">Enviada automaticamente em qualquer modo quando alguém escreve algo que indica risco. Você recebe uma pendência urgente.</p>
+          </Card>
+        </div>
 
         <div className="space-y-5">
+          <AppInstallCard base={base} vapidKey={vapidPublicKey()} topics={PUSH_TOPICS.map((t) => ({ id: t.id, label: t.label }))} />
           <Card title="Horários de atendimento">
             <form action={actionSaveWorkHours} className="space-y-2">
               {[1, 2, 3, 4, 5, 6, 0].map((wd) => (
@@ -104,8 +124,7 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
               </Button>
             </form>
           </Card>
-
-          <Card title="Integrações">
+          <Card title="Conexões">
             <ul className="space-y-3 text-sm">
               <Integration name="Google Agenda" ok={google} detail={google ? `${syncs.length} agenda(s) acompanhada(s)` : 'Conectar pela agenda antiga em /admin'} />
               <Integration
@@ -113,7 +132,6 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
                 ok={whatsapp}
                 detail={whatsapp ? 'Configurado no servidor' : 'Faltam as variáveis EVOLUTION_* (ou WHATSAPP_*) no Vercel'}
               />
-              <Integration name="Instagram e LinkedIn" ok={false} detail="Registro manual em Leads → Prospecção" />
             </ul>
             {google ? (
               <form action={actionSyncNow} className="mt-4">
@@ -123,38 +141,7 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
               </form>
             ) : null}
           </Card>
-
           {isEvolutionConfigured() ? <WhatsappPanel base={base} connect={sp.whatsapp === 'conectar'} /> : null}
-
-          <Card
-            title="Instagram e integrações"
-            action={
-              <Link href={osHref(base, '/configuracoes/integracoes')} className="text-xs font-medium text-gold hover:underline">
-                Configurar
-              </Link>
-            }
-          >
-            <p className="text-sm text-muted-light">Comentário com palavra-chave vira DM automática, o Direct cai em Conversas e os leads do Waalaxy e do n8n chegam sozinhos em Leads.</p>
-          </Card>
-
-          <Card
-            title="Agentes de IA"
-            action={
-              <Link href={osHref(base, '/configuracoes/agentes')} className="text-xs font-medium text-gold hover:underline">
-                Configurar
-              </Link>
-            }
-          >
-            <p className="text-sm text-muted-light">
-              Secretária e Prospecção atendem no WhatsApp com o motor da OpenAI.{' '}
-              {isOpenAIConfigured() ? 'A chave da OpenAI está conectada.' : 'Ficam prontos e ligam quando a chave OPENAI_API_KEY for colocada no Vercel.'}
-            </p>
-          </Card>
-
-          <Card title="Mensagem de crise">
-            <p className="whitespace-pre-wrap text-sm text-muted-light">{settings.crisisMessage}</p>
-            <p className="mt-2 text-xs text-muted">Enviada automaticamente em qualquer modo quando alguém escreve algo que indica risco. Você recebe uma pendência urgente.</p>
-          </Card>
         </div>
       </div>
     </>
@@ -167,6 +154,24 @@ function Num({ name, label, value }: { name: string; label: string; value: numbe
       <span className={labelClass}>{label}</span>
       <input type="number" min={0} name={name} defaultValue={value} className={inputClass} />
     </label>
+  );
+}
+
+function ShortcutTile({ href, title, detail, ok }: { href: string; title: string; detail: string; ok?: boolean }) {
+  return (
+    <Link
+      href={href}
+      className="group flex items-center justify-between gap-4 rounded-xl border border-surface-soft bg-surface px-5 py-4 os-shadow transition hover:border-gold/50"
+    >
+      <span>
+        <span className="flex items-center gap-2 text-sm font-semibold text-ice">
+          {title}
+          {ok !== undefined ? <span className={`h-1.5 w-1.5 rounded-full ${ok ? 'bg-emerald-400' : 'bg-muted'}`} /> : null}
+        </span>
+        <span className="mt-0.5 block text-xs text-muted-light">{detail}</span>
+      </span>
+      <span aria-hidden className="text-muted-light transition group-hover:translate-x-0.5 group-hover:text-gold">→</span>
+    </Link>
   );
 }
 

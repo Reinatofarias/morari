@@ -72,7 +72,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                 const items = leads.filter((l) => l.stage_id === stage.id || (!l.stage_id && stage.position === 0));
                 const total = items.reduce((sum, l) => sum + Number(l.value ?? 0), 0);
                 return (
-                  <section key={stage.id} className="w-72 shrink-0 rounded-xl border border-surface-soft bg-surface">
+                  <section key={stage.id} className="w-64 shrink-0 rounded-xl border border-surface-soft bg-surface">
                     <header className="flex items-center justify-between border-b border-surface-soft px-3 py-2.5">
                       <span className="flex items-center gap-2 text-sm font-semibold text-ice">
                         <span className={`h-2 w-2 rounded-full ${STAGE_DOT[stage.color] ?? 'bg-muted'}`} />

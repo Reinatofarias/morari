@@ -158,7 +158,8 @@ body.menu-open {
 .os-app {
   --ui-font-display: var(--font-geist), system-ui, sans-serif;
   --ui-font-body: var(--font-geist), system-ui, sans-serif;
-  --ui-font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  /* números e horários em Geist com algarismos tabulares: mais limpo que monoespaçada */
+  --ui-font-mono: var(--font-geist), system-ui, sans-serif;
   --os-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
   --os-shadow-lg: 0 12px 32px -12px rgb(0 0 0 / 0.6);
   font-family: var(--ui-font-body);
@@ -261,3 +262,8 @@ body.menu-open {
 .os-app.os-theme-switching * {
   transition: none !important;
 }
+
+/* Só a primeira letra em maiúscula ("Terça-feira, 15 de dezembro") */
+.os-app .first-cap { text-transform: none; }
+.os-app .first-cap::first-letter { text-transform: uppercase; }
+.os-app span.first-cap { display: inline-block; }

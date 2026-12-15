@@ -12,18 +12,18 @@ export function SessionRow({ s, tz, base, back, showDate }: { s: SessionView; tz
   const active = s.status === 'agendada' || s.status === 'confirmada';
   return (
     <li className={`flex flex-wrap items-center gap-x-4 gap-y-2 py-3 ${s.needsReschedule ? '-mx-5 border-l-2 border-rose-400 bg-rose-400/5 px-5' : ''}`}>
-      <div className="w-28 shrink-0 font-mono tabular-nums">
+      <div className="w-28 shrink-0 tabular-nums">
         {showDate ? <p className="text-xs text-muted-light">{showDate}</p> : null}
         <p className="text-sm font-medium text-ice">
           {timeInZone(new Date(s.startsAt), tz)}
           <span className="text-muted-light"> – {timeInZone(new Date(s.endsAt), tz)}</span>
         </p>
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-[calc(100%-8rem)] sm:basis-0">
         {s.legacy ? (
           <p className="truncate text-sm font-medium text-ice">{s.name}</p>
         ) : (
-          <Link href={osHref(base, `/agenda/sessao/${s.id}`)} className="truncate text-sm font-medium text-ice hover:text-gold">
+          <Link href={osHref(base, `/agenda/sessao/${s.id}`)} className="block truncate text-sm font-medium text-ice hover:text-gold">
             {s.name}
           </Link>
         )}
@@ -43,15 +43,15 @@ export function SessionRow({ s, tz, base, back, showDate }: { s: SessionView; tz
           <input type="hidden" name="back" value={back} />
           {started ? (
             <>
-              <Button name="status" value="realizada" className="h-8 px-2.5 text-xs">
+              <Button name="status" value="realizada" className="h-9 px-3 text-sm">
                 Realizada
               </Button>
-              <Button name="status" value="falta" variant="secondary" className="h-8 px-2.5 text-xs">
+              <Button name="status" value="falta" variant="secondary" className="h-9 px-3 text-sm">
                 Falta
               </Button>
             </>
           ) : s.status === 'agendada' ? (
-            <Button name="status" value="confirmada" variant="secondary" className="h-8 px-2.5 text-xs">
+            <Button name="status" value="confirmada" variant="secondary" className="h-9 px-3 text-sm">
               Confirmar
             </Button>
           ) : null}

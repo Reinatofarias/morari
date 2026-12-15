@@ -34,12 +34,12 @@ export default async function OsPainelLayout({ children }: { children: React.Rea
       <div className="min-w-0 flex-1">
         {/* Celular: cabeçalho com o acesso às configurações */}
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-surface-soft bg-background/90 px-4 py-3 backdrop-blur md:hidden">
-          <span className="flex items-center gap-2">
+          <span className="flex min-w-0 items-center gap-2">
             <Image src="/os/logo-mark.png" alt="" aria-hidden width={24} height={24} className="h-6 w-6 shrink-0 object-contain" priority />
-            <span className="text-sm font-semibold tracking-tight text-ice">{BRAND.name}</span>
+            <span className="whitespace-nowrap text-sm font-semibold tracking-tight text-ice">{BRAND.name}</span>
           </span>
-          <span className="flex items-center gap-2">
-            <span className="w-28">
+          <span className="flex shrink-0 items-center gap-1">
+            <span className="w-24">
               <ThemeToggle compact />
             </span>
             <Link href={osHref(base, '/clinica')} aria-label="Clínica e conteúdo" className="grid h-9 w-9 place-items-center rounded-md text-muted-light hover:bg-surface-soft/50 hover:text-ice">

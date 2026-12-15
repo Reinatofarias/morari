@@ -106,7 +106,7 @@ export default async function PacientePage({
                   return (
                     <div key={month}>
                       <div className="mb-2 flex items-baseline justify-between">
-                        <h3 className="text-sm font-semibold capitalize text-ice">{monthName(`${month}-01`)}</h3>
+                        <h3 className="text-sm font-semibold first-cap text-ice">{monthName(`${month}-01`)}</h3>
                         <p className="text-xs text-muted-light">
                           {r} realizada(s){f ? ` · ${f} falta(s)` : ''}
                           {m ? ` · ${m} remarcada(s)` : ''}
@@ -137,7 +137,7 @@ export default async function PacientePage({
               <ul className="divide-y divide-surface-soft">
                 {invoices.map((i) => (
                   <li key={i.id} className="flex items-center justify-between py-2.5 text-sm">
-                    <span className="capitalize text-ice">{monthName(i.competence)}</span>
+                    <span className="first-cap text-ice">{monthName(i.competence)}</span>
                     <span className="tabular-nums text-ice">{formatCents(i.total_cents)}</span>
                     <span className="text-xs uppercase tracking-wider text-muted-light">{i.status}</span>
                   </li>

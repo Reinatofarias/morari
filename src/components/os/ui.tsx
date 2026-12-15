@@ -48,7 +48,7 @@ export function Stat({ label, value, hint, tone = 'default' }: { label: string; 
   return (
     <div className="rounded-xl border border-surface-soft bg-surface px-5 py-4 os-shadow">
       <p className="text-xs font-medium text-muted-light">{label}</p>
-      <p className={`mt-1.5 font-mono text-[28px] font-medium leading-none tracking-tight tabular-nums ${color}`}>{value}</p>
+      <p className={`mt-2 text-[26px] font-semibold leading-none tracking-[-0.02em] tabular-nums ${color}`}>{value}</p>
       {hint ? <p className="mt-1 text-xs text-muted-light">{hint}</p> : null}
     </div>
   );
