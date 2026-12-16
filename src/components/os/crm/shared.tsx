@@ -4,6 +4,7 @@ import React from 'react';
 import { X, Loader2 } from 'lucide-react';
 import type { CrmLead, CrmStage } from '@/lib/crm/types';
 import { formatPhone } from '@/lib/crm/normalize';
+import { TEMPERATURES } from '@/lib/os/crm';
 
 export async function crmFetch<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
@@ -229,6 +230,8 @@ export type LeadFormValues = {
   source: string;
   stage_id: string;
   value: string;
+  probability: string;
+  temperature: string;
   tags: string;
   next_action: string;
   next_action_at: string;
@@ -246,6 +249,8 @@ export function leadToForm(lead?: Partial<CrmLead>, defaultStageId = ''): LeadFo
     source: lead?.source ?? '',
     stage_id: lead?.stage_id ?? defaultStageId,
     value: lead?.value != null ? String(lead.value) : '',
+    probability: lead?.probability != null ? String(lead.probability) : '',
+    temperature: lead?.temperature ?? 'novo',
     tags: (lead?.tags ?? []).join(', '),
     next_action: lead?.next_action ?? '',
     next_action_at: toLocalInput(lead?.next_action_at),
@@ -258,6 +263,7 @@ export function formToPayload(values: LeadFormValues) {
     ...values,
     next_action_at: fromLocalInput(values.next_action_at),
     value: values.value,
+    probability: values.probability === '' ? null : Number(values.probability),
     tags: values.tags,
   };
 }
@@ -308,6 +314,18 @@ export function LeadFormFields({
       </Field>
       <Field label="Valor estimado (R$)">
         <input className={inputClass} inputMode="decimal" value={values.value} onChange={set('value')} placeholder="0,00" />
+      </Field>
+      <Field label="Temperatura">
+        <select className={inputClass} value={values.temperature} onChange={set('temperature')}>
+          {TEMPERATURES.map((t) => (
+            <option key={t.key} value={t.key}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Chance de fechar (%)">
+        <input className={inputClass} type="number" min={0} max={100} value={values.probability} onChange={set('probability')} placeholder="Usa a da etapa" />
       </Field>
       <Field label="Etiquetas (separadas por vírgula)" className="sm:col-span-2">
         <input className={inputClass} value={values.tags} onChange={set('tags')} placeholder="empresário, indicação, quente" />

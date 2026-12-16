@@ -151,3 +151,64 @@ export function SetupNotice() {
     </div>
   );
 }
+
+/**
+ * Barra de período padrão dos relatórios. `href(params)` monta o link mantendo os outros
+ * filtros da página. O período escolhido à mão usa um formulário GET.
+ */
+export function PeriodBar({
+  period,
+  href,
+  hidden = {},
+}: {
+  period: { key: string; fromKey: string; toKey: string; label: string };
+  href: (p: { p: string; de?: string; ate?: string }) => string;
+  hidden?: Record<string, string | undefined>;
+}) {
+  const items = [
+    ['hoje', 'Hoje'],
+    ['ontem', 'Ontem'],
+    ['semana', 'Semana'],
+    ['mes', 'Mês'],
+    ['30d', '30d'],
+    ['ano', 'Ano'],
+  ] as const;
+  return (
+    <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-surface-soft bg-surface p-2 os-shadow">
+      <nav aria-label="Período" className="flex flex-wrap gap-1">
+        {items.map(([k, l]) => (
+          <Link
+            key={k}
+            href={href({ p: k })}
+            aria-current={period.key === k ? 'page' : undefined}
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+              period.key === k ? 'bg-gold text-background' : 'text-muted-light hover:bg-surface-soft/60 hover:text-ice'
+            }`}
+          >
+            {l}
+          </Link>
+        ))}
+      </nav>
+      <form method="get" className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
+        {Object.entries(hidden).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
+        <input type="hidden" name="p" value="custom" />
+        <input
+          type="date"
+          name="de"
+          defaultValue={period.fromKey}
+          aria-label="De"
+          className={`h-9 rounded-lg border px-2 text-sm text-ice outline-none focus:border-gold ${period.key === 'custom' ? 'border-gold/60 bg-gold/5' : 'border-surface-soft bg-background/40'}`}
+        />
+        <span className="text-xs text-muted">a</span>
+        <input
+          type="date"
+          name="ate"
+          defaultValue={period.toKey}
+          aria-label="Até"
+          className={`h-9 rounded-lg border px-2 text-sm text-ice outline-none focus:border-gold ${period.key === 'custom' ? 'border-gold/60 bg-gold/5' : 'border-surface-soft bg-background/40'}`}
+        />
+        <button className="h-9 rounded-lg border border-surface-soft px-3 text-sm font-medium text-ice hover:border-gold/50">Aplicar</button>
+      </form>
+    </div>
+  );
+}

@@ -6,6 +6,7 @@ export interface CrmStage {
   position: number;
   color: string;
   kind: CrmStageKind;
+  probability?: number | null;
 }
 
 export interface CrmLead {
@@ -28,6 +29,8 @@ export interface CrmLead {
   site_lead_id: string | null;
   import_batch: string | null;
   stage_changed_at: string;
+  temperature?: string;
+  probability?: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -61,6 +64,8 @@ export const CRM_LEAD_EDITABLE_FIELDS = [
   'next_action_at',
   'last_contact_at',
   'lost_reason',
+  'temperature',
+  'probability',
 ] as const;
 
 export type CrmLeadInput = Partial<Pick<CrmLead, (typeof CRM_LEAD_EDITABLE_FIELDS)[number]>>;

@@ -1,3 +1,4 @@
+import { cancelFollowupsOnInbound } from './followup';
 import { sendPush } from '@/lib/os/push';
 // Secretária administrativa pelo WhatsApp.
 //
@@ -463,6 +464,7 @@ export async function handleInbound(inbound: InboundMessage): Promise<void> {
     })
     .eq('id', conv.id);
   conv.last_inbound_at = msg.timestamp.toISOString();
+  await cancelFollowupsOnInbound(conv.id).catch(() => null);
   await setPreview(conv.id, body);
   await sendPush('mensagens', { title: 'Nova mensagem no WhatsApp', body: 'Toque para abrir Conversas.', url: `/os/conversas?c=${conv.id}`, tag: `conversa-${conv.id}` });
 

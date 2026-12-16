@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, Loader2, Plus, Save, Trash2, ArrowLeft } from 'luci
 import type { CrmStage, CrmStageKind } from '@/lib/crm/types';
 import { ErrorState, LoadingState, STAGE_COLORS, buttonGhost, buttonPrimary, crmFetch, inputClass, stageColor } from './shared';
 
-type DraftStage = Pick<CrmStage, 'name' | 'color' | 'kind'> & { id?: string; key: string };
+type DraftStage = Pick<CrmStage, 'name' | 'color' | 'kind' | 'probability'> & { id?: string; key: string };
 
 export function CrmStagesEditor({ base }: { base: '' | '/os' }) {
   const [stages, setStages] = React.useState<DraftStage[]>([]);
@@ -67,7 +67,7 @@ export function CrmStagesEditor({ base }: { base: '' | '/os' }) {
       const data = await crmFetch<{ stages: CrmStage[] }>('/api/admin/crm/stages', {
         method: 'PUT',
         body: JSON.stringify({
-          stages: stages.map(({ id, name, color, kind }) => ({ id, name, color, kind })),
+          stages: stages.map(({ id, name, color, kind, probability }) => ({ id, name, color, kind, probability })),
           deleted,
         }),
       });
@@ -121,6 +121,20 @@ export function CrmStagesEditor({ base }: { base: '' | '/os' }) {
               <option value="won">Ganho</option>
               <option value="lost">Perdido</option>
             </select>
+            <label className="flex items-center gap-1 text-xs text-muted-light" title="Chance de fechar um negócio nesta etapa">
+              <input
+                type="number"
+                min={0}
+                max={100}
+                aria-label="Chance de fechar (%)"
+                placeholder="%"
+                disabled={stage.kind !== 'open'}
+                value={stage.kind === 'won' ? 100 : stage.kind === 'lost' ? 0 : (stage.probability ?? '')}
+                onChange={(event) => update(stage.key, { probability: event.target.value === '' ? null : Number(event.target.value) })}
+                className={`${inputClass} w-20 disabled:opacity-60`}
+              />
+              %
+            </label>
             <div className="flex">
               <button onClick={() => move(index, -1)} disabled={index === 0} className="p-2 text-muted-light hover:text-ice disabled:opacity-30" title="Subir">
                 <ArrowUp className="w-4 h-4" />

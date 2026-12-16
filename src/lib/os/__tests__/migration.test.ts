@@ -233,4 +233,26 @@ describe('migração do OS', () => {
     await expect(db.query(`insert into os_ig_comments (comment_id, status) values ('c2', 'outro')`)).rejects.toThrow();
     await db.query(`insert into crm_leads (name, linkedin_url, instagram) values ('Lead', 'https://linkedin.com/in/x', 'fulano')`);
   });
+  it('crm v2: temperatura, chance, versões, Criador e follow-up único por conversa (roda duas vezes)', async () => {
+    const sql = readFileSync(join(process.cwd(), 'supabase/migrations/20261216100000_os_crm_v2.sql'), 'utf8');
+    await db.exec(sql);
+    await db.exec(sql);
+    const l = await db.query<{ temperature: string; probability: number | null }>(`insert into crm_leads (name) values ('Temp') returning temperature, probability`);
+    expect(l.rows[0]).toEqual({ temperature: 'novo', probability: null });
+    await expect(db.query(`update crm_leads set temperature = 'morno' where name = 'Temp'`)).rejects.toThrow();
+    await expect(db.query(`update crm_leads set probability = 120 where name = 'Temp'`)).rejects.toThrow();
+    await db.query(`update crm_leads set temperature = 'decidido', probability = 80 where name = 'Temp'`);
+    await db.query(`insert into os_agent_versions (agent_slug, instructions, knowledge, source) values ('secretaria', 'a', 'b', 'manual')`);
+    await expect(db.query(`insert into os_agent_versions (agent_slug, instructions, knowledge, source) values ('secretaria', 'a', 'b', 'outro')`)).rejects.toThrow();
+    await db.query(`insert into os_agent_builder (agent_slug, role, content) values ('secretaria', 'usuario', 'mais acolhedora')`);
+    const a = await db.query<{ followup_enabled: boolean; followup_hours: number[] }>(`select followup_enabled, followup_hours from os_agents where slug = 'secretaria'`);
+    expect(a.rows[0]).toEqual({ followup_enabled: false, followup_hours: [24, 72, 168] });
+    const c = await db.query<{ id: string }>(`insert into os_conversations (channel, external_id) values ('whatsapp', '+5500000000077') returning id`);
+    const cid = c.rows[0].id;
+    await db.query(`insert into os_followups (conversation_id, agent_slug, due_at, step, origin) values ($1, 'secretaria', now(), 0, 'automatico')`, [cid]);
+    await expect(db.query(`insert into os_followups (conversation_id, agent_slug, due_at, step, origin) values ($1, 'secretaria', now(), 1, 'automatico')`, [cid])).rejects.toThrow();
+    await db.query(`update os_followups set status = 'enviado' where conversation_id = $1`, [cid]);
+    await db.query(`insert into os_followups (conversation_id, agent_slug, due_at, step, origin) values ($1, 'secretaria', now(), 1, 'agente')`, [cid]);
+    await expect(db.query(`insert into os_followups (conversation_id, agent_slug, due_at, step, origin, status) values ($1, 'secretaria', now(), 1, 'robo', 'enviado')`, [cid])).rejects.toThrow();
+  });
 });

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Archive, ArchiveRestore, Bot, Camera, Check, CheckCheck, Clock, Hand, Pin, PinOff, Search, Tag, TriangleAlert, UserRound } from 'lucide-react';
+import { Archive, ArchiveRestore, Bot, Camera, MessageCircle, Check, CheckCheck, Clock, Hand, Pin, PinOff, Search, Tag, TriangleAlert, UserRound } from 'lucide-react';
 import {
   actionApproveDraft,
   actionConversationFlag,
@@ -23,14 +23,20 @@ import { isWindowOpen } from '@/lib/os/whatsapp';
 export const metadata: Metadata = { title: 'Conversas' };
 
 const FILTERS = [
-  ['responder', 'Para responder'],
   ['todas', 'Todas'],
+  ['naolidas', 'Não lidas'],
+  ['responder', 'Para responder'],
+  ['comresposta', 'Com resposta'],
   ['pacientes', 'Pacientes'],
   ['leads', 'Leads'],
   ['agente', 'Com agente'],
-  ['arquivadas', 'Arquivadas'],
 ] as const;
 type Filter = (typeof FILTERS)[number][0];
+const CHANNELS = [
+  ['', 'Todos os canais'],
+  ['whatsapp', 'WhatsApp'],
+  ['instagram', 'Instagram'],
+] as const;
 
 function nameOf(c: Pick<ConversationItem, 'display_name' | 'external_id'>) {
   return c.display_name || phoneLabel(c.external_id);
@@ -64,7 +70,7 @@ function Ticks({ status }: { status: string }) {
   return null;
 }
 
-export default async function ConversasPage({ searchParams }: { searchParams: Promise<{ c?: string; f?: string; q?: string; ok?: string; erro?: string }> }) {
+export default async function ConversasPage({ searchParams }: { searchParams: Promise<{ c?: string; f?: string; q?: string; t?: string; ch?: string; ok?: string; erro?: string }> }) {
   const base = await requireOsSession();
   const sp = await searchParams;
   const settings = await getSettingsSafe();
@@ -83,13 +89,19 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
   const agentName = (slug: string | null) => (slug ? (agents?.find((a) => a.slug === slug)?.name ?? 'Agente') : null);
   const anyAgentOn = Boolean(agents?.some((a) => a.enabled));
 
+  // Compatível com links antigos (?f=arquivadas)
+  const archivedTab = sp.t === 'arquivadas' || sp.f === 'arquivadas';
   const filter: Filter = (FILTERS.find(([k]) => k === sp.f)?.[0] ?? 'todas') as Filter;
+  const channel = sp.ch === 'whatsapp' || sp.ch === 'instagram' ? sp.ch : '';
   const q = (sp.q ?? '').trim().toLowerCase();
   const humanNow = (c: ConversationItem) => Boolean(c.human_until && new Date(c.human_until) > now);
   const list = all
-    .filter((c) => (filter === 'arquivadas' ? c.archived : !c.archived))
+    .filter((c) => (archivedTab ? c.archived : !c.archived))
+    .filter((c) => !channel || (c.channel ?? 'whatsapp') === channel)
     .filter((c) => {
+      if (filter === 'naolidas') return c.unread_count > 0;
       if (filter === 'responder') return c.needs_reply || c.unread_count > 0;
+      if (filter === 'comresposta') return Boolean(c.last_inbound_at);
       if (filter === 'pacientes') return Boolean(c.patient_id);
       if (filter === 'leads') return Boolean(c.lead_id) && !c.patient_id;
       if (filter === 'agente') return Boolean(c.agent_slug) && !humanNow(c);
@@ -106,9 +118,10 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
       : isWindowOpen(selected.last_inbound_at)
     : false;
   const pending = all.filter((c) => c.needs_reply && !c.archived).length;
+  const archivedCount = all.filter((c) => c.archived).length;
   const link = (extra: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
-    const merged = { f: filter, q: sp.q, ...extra };
+    const merged = { t: archivedTab ? 'arquivadas' : undefined, f: filter === 'todas' ? undefined : filter, ch: channel || undefined, q: sp.q, ...extra };
     for (const [k, v] of Object.entries(merged)) if (v) p.set(k, v);
     return osHref(base, `/conversas?${p.toString()}`);
   };
@@ -136,6 +149,8 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
           <div className="space-y-3 border-b border-surface-soft p-3">
             <form action={osHref(base, '/conversas')} className="relative">
               <input type="hidden" name="f" value={filter} />
+              {archivedTab ? <input type="hidden" name="t" value="arquivadas" /> : null}
+              {channel ? <input type="hidden" name="ch" value={channel} /> : null}
               <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
               <input
                 name="q"
@@ -145,6 +160,40 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
                 className="h-10 w-full rounded-full border border-surface-soft bg-background/40 pl-9 pr-3 text-sm text-ice outline-none placeholder:text-muted focus:border-gold"
               />
             </form>
+            <div className="grid grid-cols-2 rounded-lg bg-surface-soft/50 p-0.5 text-sm" role="tablist" aria-label="Situação">
+              {(
+                [
+                  ['ativas', 'Ativas', !archivedTab, null],
+                  ['arquivadas', 'Arquivadas', archivedTab, archivedCount],
+                ] as const
+              ).map(([k, label, on, n]) => (
+                <Link
+                  key={k}
+                  role="tab"
+                  aria-selected={on}
+                  href={link({ t: k === 'arquivadas' ? 'arquivadas' : undefined, c: undefined })}
+                  className={`rounded-md py-1.5 text-center font-medium transition-colors ${on ? 'bg-surface text-ice shadow-sm' : 'text-muted-light hover:text-ice'}`}
+                >
+                  {label}
+                  {n ? <span className="ml-1 text-xs text-muted">{n}</span> : null}
+                </Link>
+              ))}
+            </div>
+            <nav aria-label="Canal" className="flex gap-1.5">
+              {CHANNELS.map(([k, label]) => (
+                <Link
+                  key={k || 'todos'}
+                  href={link({ ch: k || undefined, c: undefined })}
+                  aria-current={channel === k ? 'page' : undefined}
+                  title={label}
+                  className={`grid h-8 min-w-8 place-items-center rounded-full px-2.5 text-xs font-medium transition-colors ${
+                    channel === k ? 'bg-gold/15 text-gold ring-1 ring-gold/40' : 'bg-surface-soft/60 text-muted-light hover:text-ice'
+                  }`}
+                >
+                  {k === '' ? 'Todos' : k === 'whatsapp' ? <MessageCircle aria-label="WhatsApp" className="h-4 w-4" /> : <Camera aria-label="Instagram" className="h-4 w-4" />}
+                </Link>
+              ))}
+            </nav>
             <nav aria-label="Filtros" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
               {FILTERS.map(([k, label]) => (
                 <Link
@@ -163,7 +212,7 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
 
           {list.length === 0 ? (
             <p className="m-auto max-w-[240px] p-6 text-center text-sm text-muted-light">
-              {q ? 'Nada encontrado.' : filter === 'responder' ? 'Ninguém esperando resposta.' : 'Nenhuma conversa aqui. Elas aparecem quando o WhatsApp estiver conectado.'}
+              {q ? 'Nada encontrado.' : archivedTab ? 'Nenhuma conversa arquivada.' : filter === 'naolidas' ? 'Tudo lido.' : filter === 'responder' ? 'Ninguém esperando resposta.' : 'Nenhuma conversa aqui. Elas aparecem quando o WhatsApp estiver conectado.'}
             </p>
           ) : (
             <ul className="min-h-0 flex-1 overflow-y-auto">

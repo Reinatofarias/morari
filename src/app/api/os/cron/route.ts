@@ -1,3 +1,4 @@
+import { planFollowups, runDueFollowups } from '@/lib/os/followup';
 import { NextResponse } from 'next/server';
 import { timingSafeEqual } from 'crypto';
 import { getDb } from '@/lib/os/db';
@@ -76,6 +77,14 @@ async function run(request: Request) {
     report.instagram = await refreshInstagramTokenIfDue();
   } catch (error) {
     report.instagram = (error as Error).message;
+  }
+
+  // 8. Follow-up dos agentes: agenda as próximas retomadas e envia as que venceram
+  try {
+    report.followups_agendados = await planFollowups();
+    report.followups = await runDueFollowups();
+  } catch (error) {
+    report.followups = (error as Error).message;
   }
 
   return NextResponse.json({ ok: true, report });

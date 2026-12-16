@@ -23,6 +23,7 @@ import {
 import type { CrmActivity, CrmActivityType, CrmLead, CrmStage } from '@/lib/crm/types';
 import { CRM_ACTIVITY_TYPES } from '@/lib/crm/types';
 import { whatsappLink } from '@/lib/crm/normalize';
+import { TEMPERATURES } from '@/lib/os/crm';
 import {
   ErrorState,
   LeadFormFields,
@@ -111,6 +112,20 @@ export function CrmLeadDetail({ id, base }: { id: string; base: '' | '/os' }) {
     }
   };
 
+  const changeTemperature = async (temperature: string) => {
+    if (!lead || lead.temperature === temperature) return;
+    try {
+      const data = await crmFetch<{ lead: CrmLead }>(`/api/admin/crm/leads/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ temperature }),
+      });
+      setLead(data.lead);
+      setForm((current) => (current ? { ...current, temperature } : current));
+    } catch (err) {
+      setSaveMessage(err instanceof Error ? err.message : 'Erro ao mudar a temperatura.');
+    }
+  };
+
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!form) return;
@@ -154,7 +169,7 @@ export function CrmLeadDetail({ id, base }: { id: string; base: '' | '/os' }) {
         <div>
           <Link href={`${base}/leads`} className="inline-flex items-center gap-1 text-xs text-muted-light hover:text-ice">
             <ArrowLeft className="w-3.5 h-3.5" />
-            Voltar ao funil
+            Voltar aos leads
           </Link>
           <h2 className="mt-2 text-2xl font-bold text-ice">{lead.name}</h2>
           <p className="text-sm text-muted-light">
@@ -207,6 +222,26 @@ export function CrmLeadDetail({ id, base }: { id: string; base: '' | '/os' }) {
             >
               <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-background' : color.dot}`} />
               {stage.name}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-xs font-medium text-muted-light">Temperatura</span>
+        {TEMPERATURES.map((t) => {
+          const active = (lead.temperature ?? 'novo') === t.key;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              title={t.hint}
+              onClick={() => changeTemperature(t.key)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                active ? 'border-gold/60 bg-gold/10 text-ice' : 'border-surface-soft text-muted-light hover:text-ice'
+              }`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${t.dot}`} />
+              {t.label}
             </button>
           );
         })}

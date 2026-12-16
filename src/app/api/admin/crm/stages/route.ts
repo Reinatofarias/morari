@@ -16,7 +16,13 @@ export async function GET() {
   }
 }
 
-type StagePayload = { id?: string; name?: string; color?: string; kind?: string };
+type StagePayload = { id?: string; name?: string; color?: string; kind?: string; probability?: number | string | null };
+
+function prob(v: StagePayload['probability']): number | null {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : null;
+}
 
 // Salva o funil inteiro de uma vez: ordem, nomes, cores, tipo e etapas removidas.
 export async function PUT(request: Request) {
@@ -39,6 +45,7 @@ export async function PUT(request: Request) {
         name: String(stage.name ?? '').trim().slice(0, 80) || `Etapa ${position + 1}`,
         color: String(stage.color ?? 'slate').slice(0, 20),
         kind: stage.kind === 'won' || stage.kind === 'lost' ? stage.kind : 'open',
+        probability: stage.kind === 'won' ? 100 : stage.kind === 'lost' ? 0 : prob(stage.probability),
         position,
       };
       const { error } = stage.id

@@ -1,3 +1,4 @@
+import { isTemperature } from '@/lib/os/crm';
 import { CRM_LEAD_EDITABLE_FIELDS, type CrmLeadInput } from './types';
 
 export function onlyDigits(value: string | null | undefined) {
@@ -95,6 +96,14 @@ export function sanitizeLeadInput(body: Record<string, unknown>): CrmLeadInput {
       case 'notes':
         out.notes = cleanText(value, 10000);
         break;
+      case 'temperature':
+        if (isTemperature(value)) out.temperature = value;
+        break;
+      case 'probability': {
+        const n = value === null || value === '' ? null : Math.round(Number(value));
+        out.probability = n === null || !Number.isFinite(n) ? null : Math.min(100, Math.max(0, n));
+        break;
+      }
       default:
         out[field] = cleanText(value, 500);
     }

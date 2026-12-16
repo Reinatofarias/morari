@@ -328,16 +328,30 @@ export async function financeMonth(competence: string, settings: OsSettings) {
 export async function leadsBoard() {
   await assertOsSession();
   const db = getDb();
-  const [{ data: stages }, { data: leads }, { data: outreach }] = await Promise.all([
-    db.from('crm_stages').select('id, name, position, color, kind').order('position'),
-    db
-      .from('crm_leads')
-      .select('id, name, phone, email, source, stage_id, value, next_action, next_action_at, last_contact_at, created_at')
-      .order('updated_at', { ascending: false })
-      .limit(500),
+  const LEAD_BASE = 'id, name, phone, email, source, stage_id, value, next_action, next_action_at, last_contact_at, created_at';
+  const [stagesFull, leadsFull, { data: outreach }] = await Promise.all([
+    db.from('crm_stages').select('id, name, position, color, kind, probability').order('position'),
+    db.from('crm_leads').select(`${LEAD_BASE}, temperature, probability`).order('updated_at', { ascending: false }).limit(1000),
     db.from('os_outreach').select('id, lead_id, script_key, channel, sender, sent_at, replied_at, meeting_booked_at').order('sent_at', { ascending: false }).limit(2000),
   ]);
-  return { stages: stages ?? [], leads: leads ?? [], outreach: outreach ?? [] };
+  // Antes do SQL crm-v2 as colunas novas não existem: cai para a consulta antiga.
+  const ready = !stagesFull.error && !leadsFull.error;
+  type Stage = { id: string; name: string; position: number; color: string; kind: string; probability: number | null };
+  type Lead = {
+    id: string; name: string; phone: string | null; email: string | null; source: string | null; stage_id: string | null; value: number | null;
+    next_action: string | null; next_action_at: string | null; last_contact_at: string | null; created_at: string; temperature: string; probability: number | null;
+  };
+  let stages = (stagesFull.data ?? []) as Stage[];
+  let leads = (leadsFull.data ?? []) as Lead[];
+  if (!ready) {
+    const [{ data: s2 }, { data: l2 }] = await Promise.all([
+      db.from('crm_stages').select('id, name, position, color, kind').order('position'),
+      db.from('crm_leads').select(LEAD_BASE).order('updated_at', { ascending: false }).limit(1000),
+    ]);
+    stages = (s2 ?? []).map((s) => ({ ...s, probability: null })) as Stage[];
+    leads = (l2 ?? []).map((l) => ({ ...l, temperature: 'novo', probability: null })) as Lead[];
+  }
+  return { stages, leads, outreach: outreach ?? [], ready };
 }
 
 export async function workHoursSafe() {

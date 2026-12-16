@@ -1,4 +1,5 @@
 import 'server-only';
+import { cancelFollowupsOnInbound } from './followup';
 // Eventos do Instagram: comentários com palavra-chave e mensagens do Direct.
 import { audit, claimWebhookEvent, createTask, getDb, loadSettings } from './db';
 import { fillTemplate, igPrivateReply, igPublicReply, igUserProfile, matchRule, type IgComment, type IgMessage, type IgRule } from './instagram';
@@ -139,6 +140,7 @@ export async function handleInstagramMessage(m: IgMessage): Promise<string> {
     .eq('id', conv.id);
   conv.last_inbound_at = m.timestamp.toISOString();
   conv.channel = 'instagram';
+  await cancelFollowupsOnInbound(conv.id).catch(() => null);
   await setPreview(conv.id, body);
   await sendPush('mensagens', { title: 'Nova mensagem no Instagram', body: 'Toque para abrir Conversas.', url: `/os/conversas?c=${conv.id}`, tag: `conversa-${conv.id}` });
 

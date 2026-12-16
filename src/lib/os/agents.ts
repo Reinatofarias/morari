@@ -12,7 +12,7 @@ import 'server-only';
 // * Quando um humano responde na conversa, o agente pausa (human_until).
 // * Dados de leads e de pacientes não se misturam: cada agente atende só o público marcado.
 import { createOpenAI } from '@ai-sdk/openai';
-import { generateText, isStepCount, tool, type ModelMessage, type ToolSet } from 'ai';
+import { generateText, isStepCount, Output, tool, type ModelMessage, type ToolSet } from 'ai';
 import { z } from 'zod';
 import { availableSlots } from './booking';
 import { audit, getDb, type OsSettings } from './db';
@@ -56,6 +56,12 @@ export type Agent = {
   active_from?: string;
   active_to?: string;
   api_key_env?: string | null;
+  followup_enabled?: boolean;
+  followup_dynamic?: boolean;
+  followup_hours?: number[];
+  followup_guidance?: string;
+  followup_from?: string;
+  followup_to?: string;
 };
 
 export const AGENT_ROLE_HINT: Record<Agent['role'], string> = {
@@ -247,6 +253,28 @@ export async function runAgent(conv: AgentConversation, settings: OsSettings, la
       },
     });
   }
+  if (agent.followup_enabled && agent.followup_dynamic && conv.id !== 'teste') {
+    tools.agendar_retorno = tool({
+      description:
+        'Agenda uma retomada caso a pessoa não responda (ex.: ela disse "me chama semana que vem" ou "vou ver e te falo amanhã"). Use no máximo uma vez por conversa e só quando fizer sentido.',
+      inputSchema: z.object({
+        quando: z.string().describe('Data e hora ISO 8601 com fuso, no futuro (até 30 dias)'),
+        motivo: z.string().max(200).describe('Por que retomar, em poucas palavras'),
+      }),
+      execute: async ({ quando, motivo }) => {
+        used.push('agendar_retorno');
+        const due = new Date(quando);
+        if (Number.isNaN(due.getTime()) || due <= now || due.getTime() - now.getTime() > 30 * 86400000) {
+          return { ok: false, motivo: 'Data inválida: precisa ser no futuro e em até 30 dias.' };
+        }
+        await db.from('os_followups').update({ status: 'cancelado', result: 'substituido', done_at: now.toISOString() }).eq('conversation_id', conv.id).eq('status', 'agendado');
+        const { error } = await db
+          .from('os_followups')
+          .insert({ conversation_id: conv.id, agent_slug: agent.slug, due_at: due.toISOString(), step: 0, origin: 'agente', reason: motivo.slice(0, 200) });
+        return error ? { ok: false, motivo: 'Não foi possível agendar.' } : { ok: true, agendado: fmt(due.toISOString(), tz) };
+      },
+    });
+  }
   if (allowed.has('transferir')) {
     tools.transferir = tool({
       description: 'Passa a conversa para a equipe humana. Depois disso, avise a pessoa com uma frase curta que alguém da equipe vai responder.',
@@ -339,4 +367,111 @@ export async function learnFromCorrection(agentSlug: string, customerText: strin
   // Mantém os exemplos mais recentes (até ~6 mil caracteres)
   const merged = [block, ...(data.examples ?? '').split(/\n{2,}/).filter(Boolean)].join('\n\n').slice(0, 6000);
   await db.from('os_agents').update({ examples: merged }).eq('slug', agentSlug);
+}
+
+/** Escreve a mensagem de retomada (follow-up) para quem parou de responder. */
+export async function writeFollowup(
+  agent: Agent,
+  conv: AgentConversation,
+  settings: OsSettings,
+  reason: string | null,
+  step: number,
+  now = new Date(),
+): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+  const apiKey = apiKeyFor(agent);
+  if (!apiKey) return { ok: false, error: 'sem_chave_openai' };
+  const { data: history } = await getDb()
+    .from('os_messages')
+    .select('direction, body')
+    .eq('conversation_id', conv.id)
+    .neq('status', 'rascunho')
+    .order('created_at', { ascending: false })
+    .limit(20);
+  const messages: ModelMessage[] = (history ?? [])
+    .reverse()
+    .filter((m) => m.body)
+    .map((m) => ({ role: m.direction === 'in' ? 'user' : 'assistant', content: m.body as string }));
+  messages.push({
+    role: 'user',
+    content: [
+      '[Instrução interna, não é mensagem da pessoa]',
+      `A pessoa não respondeu à última mensagem. Esta é a retomada número ${step + 1}.`,
+      reason ? `Motivo combinado: ${reason}.` : '',
+      agent.followup_guidance?.trim() ? `Orientação da equipe para retomadas: ${agent.followup_guidance.trim()}` : '',
+      'Escreva UMA mensagem curta (até 2 frases), gentil, sem pressionar, retomando o assunto de onde parou. Não repita a mensagem anterior. Não invente horários.',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+  });
+  const started = Date.now();
+  try {
+    const r = await generateText({
+      model: createOpenAI({ apiKey })(agent.model),
+      system: buildSystemPrompt(agent, conv, settings, now),
+      messages,
+      maxOutputTokens: 250,
+      providerOptions: { openai: { store: false } },
+    });
+    const text = r.text.trim();
+    await logRun(agent, conv.id, text ? (agent.mode === 'automatico' ? 'respondeu' : 'rascunho') : 'silencio', ['follow_up'], {
+      input: r.usage?.inputTokens,
+      output: r.usage?.outputTokens,
+      ms: Date.now() - started,
+    });
+    return text ? { ok: true, text } : { ok: false, error: 'sem_texto' };
+  } catch (error) {
+    const message = (error as Error).message?.slice(0, 300) ?? 'erro';
+    await logRun(agent, conv.id, 'erro', ['follow_up'], { ms: Date.now() - started, error: message });
+    return { ok: false, error: message };
+  }
+}
+
+export type BuilderTurn = { role: 'usuario' | 'criador'; content: string };
+
+/**
+ * Criador: conversa com a equipe para ajustar as instruções do agente.
+ * Devolve a resposta e, quando há mudança, a nova versão completa das instruções (rascunho).
+ */
+export async function builderChat(
+  agent: Agent,
+  draft: string,
+  history: BuilderTurn[],
+  text: string,
+): Promise<{ ok: true; reply: string; instructions: string | null } | { ok: false; error: string }> {
+  const apiKey = apiKeyFor(agent);
+  if (!apiKey) return { ok: false, error: 'Falta a OPENAI_API_KEY no Vercel.' };
+  const system = [
+    `Você ajuda a equipe de um consultório de psicologia (${BRAND.professional}) a escrever as instruções de um agente de atendimento no WhatsApp chamado "${agent.name}".`,
+    `Papel do agente: ${AGENT_ROLE_HINT[agent.role]}`,
+    'Converse em português do Brasil, de forma breve e prática. Faça no máximo uma pergunta por vez quando faltar informação.',
+    'Quando a equipe pedir uma mudança, devolva em "instrucoes" o texto COMPLETO e atualizado das instruções (não só o trecho). Se não houver mudança, devolva instrucoes vazio.',
+    'As instruções devem ser em segunda pessoa ("Você é…"), com tom, o que fazer, o que não fazer e quando passar para a equipe.',
+    'Nunca inclua dados de pacientes, diagnósticos ou orientação clínica nas instruções. O agente não pode dar orientação clínica.',
+    'Não repita as regras fixas que o sistema já aplica (crise, não inventar horários, transferir quando pedirem humano); foque no jeito de atender.',
+    '',
+    '## Instruções atuais (rascunho)',
+    draft.trim() || '(vazio)',
+  ].join('\n');
+  const messages: ModelMessage[] = history.slice(-16).map((h) => ({ role: h.role === 'usuario' ? 'user' : 'assistant', content: h.content }));
+  messages.push({ role: 'user', content: text });
+  try {
+    const r = await generateText({
+      model: createOpenAI({ apiKey })(agent.model),
+      system,
+      messages,
+      output: Output.object({
+        schema: z.object({
+          resposta: z.string().describe('O que dizer para a equipe, curto'),
+          instrucoes: z.string().describe('Texto completo das novas instruções, ou vazio se não mudou'),
+        }),
+      }),
+      maxOutputTokens: 2500,
+      providerOptions: { openai: { store: false } },
+    });
+    const out = r.output;
+    const next = out.instrucoes.trim();
+    return { ok: true, reply: out.resposta.trim() || 'Pronto.', instructions: next && next !== draft.trim() ? next.slice(0, 8000) : null };
+  } catch (error) {
+    return { ok: false, error: (error as Error).message?.slice(0, 300) ?? 'Falhou.' };
+  }
 }
