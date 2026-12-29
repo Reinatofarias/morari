@@ -122,7 +122,7 @@ export function FinanceView({
         />
       </section>
 
-      <div className="mb-8 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-surface-soft bg-surface px-5 py-3 text-sm os-shadow">
+      <div data-guide="fechamento" className="mb-8 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-surface-soft bg-surface px-5 py-3 text-sm os-shadow">
         <span className="text-muted-light">
           Previsto pelas sessões: <strong className="font-medium text-ice tabular-nums">{formatCents(expected)}</strong>
         </span>

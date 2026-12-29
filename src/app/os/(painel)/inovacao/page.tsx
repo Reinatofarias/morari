@@ -110,7 +110,7 @@ export default async function InovacaoPage({ searchParams }: { searchParams: Pro
         ))}
       </nav>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-5 *:min-w-0 lg:grid-cols-3">
         <div className="space-y-3 lg:col-span-2">
           {list.length === 0 ? (
             <Empty>Nada aqui ainda.</Empty>

@@ -143,7 +143,7 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
       <PageTitle title="Conversas" description={pending ? `${pending} esperando resposta` : 'Tudo respondido'} />
       <Flash ok={sp.ok} erro={sp.erro} />
 
-      <div className="grid h-[calc(100dvh-13rem)] min-h-[520px] overflow-hidden rounded-2xl border border-surface-soft bg-surface os-shadow md:grid-cols-[340px_1fr]">
+      <div className="grid h-[calc(100dvh-13rem)] min-h-[520px] overflow-hidden *:min-w-0 rounded-2xl border border-surface-soft bg-surface os-shadow md:grid-cols-[340px_1fr]">
         {/* Lista */}
         <aside className={`flex min-h-0 flex-col border-surface-soft md:border-r ${selected ? 'hidden md:flex' : 'flex'}`}>
           <div className="space-y-3 border-b border-surface-soft p-3">

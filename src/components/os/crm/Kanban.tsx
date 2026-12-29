@@ -64,7 +64,7 @@ export function Kanban({
   return (
     <>
       {error ? <p className="mb-3 rounded-lg border border-rose-400/40 bg-rose-400/10 px-3 py-2 text-sm text-rose-300">{error}</p> : null}
-      <div className="-mx-4 overflow-x-auto px-4 pb-3">
+      <div data-guide="quadro" className="-mx-4 overflow-x-auto px-4 pb-3">
         <div className="flex min-w-max gap-3">
           {columns.map((col) => {
             const items = optimistic.filter((c) => c.column === col.key);

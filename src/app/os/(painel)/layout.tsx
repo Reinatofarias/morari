@@ -1,9 +1,10 @@
 import { BRAND } from '@/lib/os/brand';
 import Image from 'next/image';
 import Link from 'next/link';
-import { BookOpenCheck, Lightbulb, Settings } from 'lucide-react';
+import { BookOpenCheck, CircleHelp, Lightbulb, Settings } from 'lucide-react';
 import { requireOsSession } from '@/lib/os/server';
 import { osHref } from '@/lib/os/config';
+import { GuideTour } from '@/components/os/guide/GuideTour';
 import { OsNav } from '@/components/os/OsNav';
 import { ThemeToggle } from '@/components/os/ThemeToggle';
 import { getDb } from '@/lib/os/db';
@@ -36,7 +37,7 @@ export default async function OsPainelLayout({ children }: { children: React.Rea
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-surface-soft bg-background/90 px-4 py-3 backdrop-blur md:hidden">
           <span className="flex min-w-0 items-center gap-2">
             <Image src="/os/logo-mark.png" alt="" aria-hidden width={24} height={24} className="h-6 w-6 shrink-0 object-contain" priority />
-            <span className="whitespace-nowrap text-sm font-semibold tracking-tight text-ice">{BRAND.name}</span>
+            <span className="hidden whitespace-nowrap text-sm font-semibold tracking-tight text-ice min-[430px]:inline">{BRAND.name}</span>
           </span>
           <span className="flex shrink-0 items-center gap-1">
             <span className="w-24">
@@ -48,6 +49,9 @@ export default async function OsPainelLayout({ children }: { children: React.Rea
             <Link href={osHref(base, '/inovacao')} aria-label="Inovação" className="grid h-9 w-9 place-items-center rounded-md text-muted-light hover:bg-surface-soft/50 hover:text-ice">
               <Lightbulb aria-hidden className="h-[18px] w-[18px]" />
             </Link>
+            <Link href={osHref(base, '/ajuda')} aria-label="Como usar" className="grid h-9 w-9 place-items-center rounded-md text-muted-light hover:bg-surface-soft/50 hover:text-ice">
+              <CircleHelp aria-hidden className="h-[18px] w-[18px]" />
+            </Link>
             <Link href={osHref(base, '/configuracoes')} aria-label="Configurações" className="grid h-9 w-9 place-items-center rounded-md text-muted-light hover:bg-surface-soft/50 hover:text-ice">
               <Settings aria-hidden className="h-[18px] w-[18px]" />
             </Link>
@@ -55,6 +59,7 @@ export default async function OsPainelLayout({ children }: { children: React.Rea
         </header>
         <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 md:px-10 md:pb-14 md:pt-10">{children}</main>
       </div>
+      <GuideTour base={base} />
     </div>
   );
 }

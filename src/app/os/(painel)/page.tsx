@@ -73,7 +73,7 @@ export default async function HojePage({ searchParams }: { searchParams: Promise
         </div>
       ) : null}
 
-      <div className="grid gap-5 lg:grid-cols-5">
+      <div className="grid gap-5 *:min-w-0 lg:grid-cols-5">
         <div className="space-y-5 lg:col-span-3">
           <Card
             title="Sessões de hoje"

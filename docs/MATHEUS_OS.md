@@ -15,6 +15,7 @@ Plano completo, fases e critérios de aceite: documento "Plano de ação — Mat
 | **Leads** | Funil do CRM (mesmas etapas de `/admin`) com "Virou paciente" e aba Prospecção (roteiro × canal × taxa de resposta). |
 | **Financeiro** | Fechamento do mês por paciente: prévia calculada, pendências, aprovar, enviada, recebido, cancelar para corrigir. |
 | **Configurações** | Modo da secretária, número pessoal do Matheus, regras da agenda, horários de atendimento, situação das integrações. |
+| **Como usar** (`/os/ajuda`) | Guia passo a passo dentro das telas reais. Textos e destaques em `src/lib/os/guide.ts`; não altera dados. |
 | `/agendar` (site) | Página pública da sessão de diagnóstico. Mostra só horários livres e vira lead no CRM. |
 
 ## Estrutura

@@ -4,9 +4,11 @@ import { BRAND } from '@/lib/os/brand';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { BookOpenCheck, CalendarDays, Lightbulb, LogOut, MessageCircle, Settings, Sun, Target, UsersRound, Wallet } from 'lucide-react';
+import { BookOpenCheck, CalendarDays, CircleHelp, Lightbulb, LogOut, MessageCircle, Play, Settings, Sun, Target, UsersRound, Wallet } from 'lucide-react';
 import { osHref } from '@/lib/os/config';
+import { startGuide } from '@/components/os/guide/store';
 import { ThemeToggle } from '@/components/os/ThemeToggle';
+import { chapterForPath } from '@/lib/os/guide';
 
 type Base = '' | '/os';
 
@@ -48,6 +50,8 @@ export function OsNav({ base, counts }: { base: Base; counts: Counts }) {
   }
 
   const settingsActive = isActive(pathname, base, '/configuracoes');
+  const helpActive = isActive(pathname, base, '/ajuda');
+  const screenChapter = chapterForPath(pathname.slice(base.length) || '/');
 
   return (
     <>
@@ -106,6 +110,29 @@ export function OsNav({ base, counts }: { base: Base; counts: Counts }) {
         <div className="mt-auto flex flex-col gap-0.5 border-t border-surface-soft pt-3">
           <div className="px-1 pb-2">
             <ThemeToggle compact />
+          </div>
+          <div className="flex items-center gap-0.5">
+            <Link
+              href={osHref(base, '/ajuda')}
+              aria-current={helpActive ? 'page' : undefined}
+              className={`flex h-9 flex-1 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium transition-colors ${
+                helpActive ? 'bg-surface-soft/70 text-ice' : 'text-muted-light hover:bg-surface-soft/40 hover:text-ice'
+              }`}
+            >
+              <CircleHelp aria-hidden className="h-4 w-4" />
+              Como usar
+            </Link>
+            {screenChapter ? (
+              <button
+                type="button"
+                onClick={() => startGuide(screenChapter)}
+                aria-label="Explicar esta tela"
+                title="Explicar esta tela"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted-light transition-colors hover:bg-surface-soft/40 hover:text-ice"
+              >
+                <Play aria-hidden className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
           </div>
           <Link
             href={osHref(base, '/configuracoes')}
