@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useFormStatus } from 'react-dom';
 import {
   ArrowLeft,
   MessageCircle,
@@ -18,12 +19,14 @@ import {
   Info,
   CheckSquare,
   Square,
+  UserCheck,
   X,
 } from 'lucide-react';
 import type { CrmActivity, CrmActivityType, CrmLead, CrmStage } from '@/lib/crm/types';
 import { CRM_ACTIVITY_TYPES } from '@/lib/crm/types';
 import { whatsappLink } from '@/lib/crm/normalize';
 import { TEMPERATURES } from '@/lib/os/crm';
+import { actionConvertLead } from '@/app/os/actions';
 import {
   ErrorState,
   LeadFormFields,
@@ -53,7 +56,7 @@ const ACTIVITY_ICONS: Record<CrmActivityType, React.ComponentType<{ className?: 
   sistema: Info,
 };
 
-export function CrmLeadDetail({ id, base }: { id: string; base: '' | '/os' }) {
+export function CrmLeadDetail({ id, base, patientId }: { id: string; base: '' | '/os'; patientId: string | null }) {
   const router = useRouter();
   const [lead, setLead] = React.useState<CrmLead | null>(null);
   const [stages, setStages] = React.useState<CrmStage[]>([]);
@@ -157,6 +160,18 @@ export function CrmLeadDetail({ id, base }: { id: string; base: '' | '/os' }) {
     }
   };
 
+  const confirmConvert = (event: React.FormEvent) => {
+    if (!lead || !form) return event.preventDefault();
+    // O cadastro usa o que está salvo: não deixa perder o que foi digitado.
+    if (JSON.stringify(form) !== JSON.stringify(leadToForm(lead))) {
+      event.preventDefault();
+      setSaveMessage('Salve as alterações antes de transformar em paciente.');
+      window.alert('Você mudou os dados deste lead. Clique em Salvar antes de transformar em paciente.');
+      return;
+    }
+    if (!window.confirm(`Transformar ${lead.name} em paciente? O OS cria a ficha e passa o lead para a etapa de ganho.`)) event.preventDefault();
+  };
+
   if (loading) return <LoadingState label="Carregando lead..." />;
   if (error || !lead || !form) return <ErrorState message={error || 'Lead não encontrado.'} onRetry={load} />;
 
@@ -178,6 +193,17 @@ export function CrmLeadDetail({ id, base }: { id: string; base: '' | '/os' }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {patientId ? (
+            <Link href={`${base}/pacientes/${patientId}`} className={buttonPrimary}>
+              <UserCheck className="w-4 h-4" />
+              Abrir ficha de paciente
+            </Link>
+          ) : (
+            <form action={actionConvertLead} onSubmit={confirmConvert}>
+              <input type="hidden" name="id" value={lead.id} />
+              <ConvertButton />
+            </form>
+          )}
           {wa && (
             <a
               href={wa}
@@ -269,6 +295,16 @@ export function CrmLeadDetail({ id, base }: { id: string; base: '' | '/os' }) {
         </div>
       </div>
     </div>
+  );
+}
+
+function ConvertButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" disabled={pending} className={buttonPrimary}>
+      {pending ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserCheck className="w-4 h-4" />}
+      Transformar em paciente
+    </button>
   );
 }
 

@@ -7,6 +7,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { bookSession, BookingError, createBlock, removeBlock, rescheduleSession, setSessionStatus } from '@/lib/os/booking';
 import { audit, getDb, loadSettings, toE164 } from '@/lib/os/db';
+import { findPatientOfLead } from '@/lib/os/lead-patient';
 import { parseMoneyToCents, computeInvoice, type SessionForBilling } from '@/lib/os/finance';
 import { cancelInAsaas, emitInvoice, refreshInvoice } from '@/lib/os/billing';
 import { normalizeCpfCnpj } from '@/lib/os/asaas';
@@ -440,25 +441,39 @@ export async function actionConvertLead(form: FormData) {
   await assertOsSession();
   const id = str(form, 'id');
   const db = getDb();
-  const { data: lead } = await db.from('crm_leads').select('*').eq('id', id).single();
-  if (!lead) await back('/leads', 'Lead não encontrado.', 'erro');
-  const phone = toE164(lead!.phone);
-  const { data: existing } = phone ? await db.from('os_patients').select('id').eq('whatsapp', phone).maybeSingle() : { data: null };
-  let patientId = existing?.id as string | undefined;
+  const { data: lead } = await db.from('crm_leads').select('*').eq('id', id).maybeSingle();
+  if (!lead) return back('/leads', 'Lead não encontrado.', 'erro');
+  const phone = toE164(lead.phone);
+
+  // Quem já tem ficha (mesmo lead ou mesmo WhatsApp) não é cadastrado de novo.
+  let patientId = await findPatientOfLead(lead);
+  const isNew = !patientId;
   if (!patientId) {
-    const { data } = await db
+    const { data, error } = await db
       .from('os_patients')
-      .insert({ name: lead!.name, whatsapp: phone, email: lead!.email, source_lead_id: id, started_on: dateKeyInZone(new Date(), 'America/Porto_Velho') })
+      .insert({ name: lead.name, whatsapp: phone, email: lead.email, source_lead_id: id, started_on: dateKeyInZone(new Date(), (await loadSettings()).timezone) })
       .select('id')
       .single();
-    patientId = data!.id;
+    if (data) patientId = data.id as string;
+    // Clique repetido: a outra chamada já cadastrou.
+    else if (error?.code === '23505') patientId = await findPatientOfLead(lead);
+    if (!patientId) return back(`/leads/${id}`, 'Não foi possível cadastrar o paciente. Tente de novo.', 'erro');
+  } else {
+    await db.from('os_patients').update({ source_lead_id: id }).eq('id', patientId).is('source_lead_id', null);
   }
-  const { data: won } = await db.from('crm_stages').select('id').eq('kind', 'won').order('position').limit(1).maybeSingle();
-  if (won) await db.from('crm_leads').update({ stage_id: won.id }).eq('id', id);
+
+  const { data: won } = await db.from('crm_stages').select('id, name').eq('kind', 'won').order('position').limit(1).maybeSingle();
+  if (won && won.id !== lead.stage_id) await db.from('crm_leads').update({ stage_id: won.id }).eq('id', id);
   if (phone) await db.from('os_conversations').update({ patient_id: patientId }).eq('external_id', phone);
-  await audit('matheus', 'converteu_lead', 'paciente', patientId!, { lead: id });
+  await db.from('crm_activities').insert({ lead_id: id, type: 'sistema', content: isNew ? 'Lead virou paciente.' : 'Lead ligado a um paciente que já tinha ficha.' });
+  await audit('matheus', 'converteu_lead', 'paciente', patientId, { lead: id });
   refresh();
-  await back(`/pacientes/${patientId}`, 'Lead virou paciente. Defina a frequência e o valor.');
+  return back(
+    `/pacientes/${patientId}`,
+    isNew
+      ? 'Lead virou paciente. Defina a frequência, o valor e a autorização para lembretes.'
+      : 'Essa pessoa já tinha ficha de paciente. O lead foi ligado a ela.',
+  );
 }
 
 export async function actionLogOutreach(form: FormData) {

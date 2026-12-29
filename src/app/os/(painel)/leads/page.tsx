@@ -178,7 +178,7 @@ function DealsSummary({
 function ConvertHint({ base }: { base: '' | '/os' }) {
   return (
     <p className="text-xs text-muted">
-      Para transformar um lead em paciente, abra a ficha dele.{' '}
+      A pessoa fechou? Clique no nome dela e depois em Transformar em paciente.{' '}
       <a className="text-gold hover:underline" href={osHref(base, '/leads/etapas')}>
         Ajustar chance por etapa
       </a>

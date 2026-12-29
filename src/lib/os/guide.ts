@@ -66,7 +66,7 @@ export const GUIDE: GuideChapter[] = [
     title: 'Pacientes e prontuário',
     summary: 'Cadastro, frequência, valor e registros.',
     steps: [
-      { path: '/pacientes', target: { card: 'Novo paciente' }, title: 'Cadastre um paciente', text: 'Preencha o nome e o WhatsApp com DDD. Marque a autorização para poder enviar lembretes.' },
+      { path: '/pacientes', target: { card: 'Novo paciente' }, title: 'Cadastre um paciente', text: 'Já é um lead? Use o botão na ficha dele. Se não for, preencha o nome e o WhatsApp com DDD. Marque a autorização para poder enviar lembretes.' },
       { path: '/pacientes', target: { css: 'table tbody tr' }, title: 'Clique no nome para abrir a ficha', text: 'Nela você define frequência, valor e CPF. Sem o valor, a cobrança do mês não fecha.' },
       { path: '/pacientes', title: 'Propor horários do mês', text: 'Dentro da ficha, o OS reserva as vagas e escreve a mensagem. Você aprova o envio em Hoje.' },
       { path: '/pacientes', title: 'Prontuário protegido', text: 'Ele pede a senha de novo e fica aberto por 15 minutos. Todo acesso é registrado.' },
@@ -90,6 +90,7 @@ export const GUIDE: GuideChapter[] = [
     steps: [
       { path: '/leads', target: { css: 'nav[aria-label="Abas"]' }, title: 'Três formas de olhar', text: 'Temperatura mostra o interesse, Negócios mostra os valores e Prospecção mostra quais mensagens funcionam.' },
       { path: '/leads', target: { css: '[data-guide="quadro"]' }, title: 'Arraste os cartões', text: 'Mova cada pessoa conforme o interesse. No celular, use “Mover para” no próprio cartão.' },
+      { path: '/leads', target: { css: '[data-guide="quadro"] a' }, title: 'Fechou? Transforme em paciente', text: 'Clique no nome e depois em Transformar em paciente. O OS cria a ficha com os dados do lead e passa a etapa para ganho.' },
       { path: '/leads?aba=metricas', target: { card: 'Registrar abordagem' }, title: 'Registre cada abordagem', text: 'Anote o canal e o roteiro. A tabela compara respostas e agendamentos.' },
       { path: '/leads/lista?aba=followups', target: { card: 'Atrasados' }, title: 'Retorne na hora certa', text: 'Comece pelos atrasados. Falou com a pessoa? Clique em Feito.' },
       { path: '/leads/lista', target: { css: 'nav[aria-label="Abas"]' }, title: 'Todos os contatos', text: 'Busque, filtre e exporte. Em Duplicados, junte quem aparece duas vezes.' },

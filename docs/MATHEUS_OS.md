@@ -12,7 +12,7 @@ Plano completo, fases e critérios de aceite: documento "Plano de ação — Mat
 | **Agenda** | Semana em grade: sessões, bloqueios, ocupados do Google e agenda antiga. Marcar sessão, bloquear período, sincronizar, link público. Cada sessão abre uma ficha com confirmar, realizada, falta, cancelar e remarcar. |
 | **Pacientes** | Lista com próxima sessão e frequência. Ficha com histórico por mês, frequência (semanal, quinzenal, 2x ou 4x por mês, avulso), valores com vigência e "Propor horários do mês". |
 | **Conversas** | Caixa do WhatsApp em duas colunas, rascunhos da secretária, ligar e desligar a secretária por conversa, aviso da janela de 24h. |
-| **Leads** | Funil do CRM (mesmas etapas de `/admin`) com "Virou paciente" e aba Prospecção (roteiro × canal × taxa de resposta). |
+| **Leads** | Funil do CRM (mesmas etapas de `/admin`) com o botão "Transformar em paciente" na ficha do lead e aba Prospecção (roteiro × canal × taxa de resposta). |
 | **Financeiro** | Fechamento do mês por paciente: prévia calculada, pendências, aprovar, enviada, recebido, cancelar para corrigir. |
 | **Configurações** | Modo da secretária, número pessoal do Matheus, regras da agenda, horários de atendimento, situação das integrações. |
 | **Como usar** (`/os/ajuda`) | Guia passo a passo dentro das telas reais. Textos e destaques em `src/lib/os/guide.ts`; não altera dados. |
